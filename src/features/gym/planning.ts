@@ -85,10 +85,14 @@ export function entryFor(session: Session, exerciseId: string): SessionEntry | u
   return session.entries.find((e) => e.exerciseId === exerciseId);
 }
 
+/**
+ * `now` is the time of a set being logged or edited; it becomes `updatedAt`,
+ * which closes a forgotten session at its last set. Pass null to keep it.
+ */
 function withEntry(
   session: Session,
   exercise: Exercise,
-  now: number,
+  now: number | null,
   change: (entry: SessionEntry) => SessionEntry,
 ): Session {
   const current = entryFor(session, exercise.id) ?? {
@@ -103,7 +107,7 @@ function withEntry(
   const entries = exists
     ? session.entries.map((e) => (e.exerciseId === exercise.id ? next : e))
     : [...session.entries, next];
-  return { ...session, entries, updatedAt: now };
+  return { ...session, entries, updatedAt: now ?? session.updatedAt };
 }
 
 function cleanSet(set: SetLog, kind: Exercise['kind']): SetLog {
@@ -140,20 +144,15 @@ export function editSet(
   }));
 }
 
-export function removeSet(
-  session: Session,
-  exercise: Exercise,
-  index: number,
-  now: number,
-): Session {
-  return withEntry(session, exercise, now, (e) => ({
+export function removeSet(session: Session, exercise: Exercise, index: number): Session {
+  return withEntry(session, exercise, null, (e) => ({
     ...e,
     sets: e.sets.filter((_, i) => i !== index),
   }));
 }
 
-export function setDone(session: Session, exercise: Exercise, done: boolean, now: number): Session {
-  return withEntry(session, exercise, now, (e) => ({ ...e, done }));
+export function setDone(session: Session, exercise: Exercise, done: boolean): Session {
+  return withEntry(session, exercise, null, (e) => ({ ...e, done }));
 }
 
 function finalize(session: Session, finishedAt: number): Session {

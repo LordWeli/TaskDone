@@ -127,6 +127,19 @@ describe('focus mode', () => {
     expect(gymStore.getSnapshot().sessions.every((x) => x.finishedAt !== null)).toBe(true);
   });
 
+  it('undo of finish does not reopen when another workout is in progress', async () => {
+    const { user, gymStore } = setup();
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    await user.click(screen.getByRole('button', { name: 'Start Workout B' }));
+    await user.click(undo);
+    const open = gymStore.getSnapshot().sessions.filter((x) => x.finishedAt === null);
+    expect(open).toHaveLength(1);
+    expect(open[0]?.workoutId).toBe('b');
+  });
+
   it('shows the rule-based suggestion at once and the AI one when it arrives', async () => {
     let resolve: (v: { weight: number; reps: number; reason: string }) => void = () => {};
     const suggester: Suggester = {

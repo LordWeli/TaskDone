@@ -128,7 +128,17 @@ export function useGymActions() {
         action: {
           label: 'Undo',
           onAction: () => {
-            commit({ exercises: [{ ...exercise, archived: false }], workouts: before });
+            // Re-add to the current copies, so edits made since are kept.
+            const workouts = before.flatMap((old) => {
+              const current = snap().workouts.find((w) => w.id === old.id);
+              const item = old.items.find((i) => i.exerciseId === exercise.id);
+              if (!current || !item || current.items.some((i) => i.exerciseId === exercise.id))
+                return [];
+              const items = [...current.items];
+              items.splice(Math.min(old.items.indexOf(item), items.length), 0, item);
+              return [{ ...current, items }];
+            });
+            commit({ exercises: [{ ...exercise, archived: false }], workouts });
             announce(`${exercise.name} restored.`);
           },
         },
@@ -202,13 +212,22 @@ export function useGymActions() {
         action: {
           label: 'Undo',
           onAction: () => {
-            commit({ workouts: [workout] });
-            announce(`${workout.name} restored.`);
+            // The letter may have been reused since; letters stay unique.
+            const others = snap().workouts;
+            const taken = others.some((w) => w.letter === workout.letter);
+            const letter = taken ? nextFreeLetter(others) : workout.letter;
+            if (!letter) return;
+            const name =
+              taken && workout.name === `Workout ${workout.letter}`
+                ? `Workout ${letter}`
+                : workout.name;
+            commit({ workouts: [{ ...workout, letter, name }] });
+            announce(`${name} restored${taken ? ` as ${letter}` : ''}.`);
           },
         },
       });
     },
-    [commit, announce, toast],
+    [snap, commit, announce, toast],
   );
 
   /** Applies a pure session change to the latest stored copy. */
@@ -255,7 +274,7 @@ export function useGymActions() {
       const removed = snap()
         .sessions.find((s) => s.id === sessionId)
         ?.entries.find((e) => e.exerciseId === exercise.id)?.sets[index];
-      updateSession(sessionId, (s) => removeSet(s, exercise, index, Date.now()));
+      updateSession(sessionId, (s) => removeSet(s, exercise, index));
       announce(`Set ${index + 1} removed.`);
       if (removed) {
         toast.show({
@@ -285,7 +304,7 @@ export function useGymActions() {
 
   const markDone = useCallback(
     (sessionId: string, exercise: Exercise, done: boolean) => {
-      updateSession(sessionId, (s) => setDone(s, exercise, done, Date.now()));
+      updateSession(sessionId, (s) => setDone(s, exercise, done));
       announce(done ? `${exercise.name} marked done.` : `${exercise.name} marked not done.`);
     },
     [updateSession, announce],
@@ -321,6 +340,14 @@ export function useGymActions() {
         action: {
           label: 'Undo',
           onAction: () => {
+            const other = openSession(snap().sessions);
+            if (other) {
+              announce(
+                `${other.workoutName} is in progress, so ${session.workoutName} stays finished.`,
+              );
+              toast.show({ message: `Finish ${other.workoutName} first to reopen this workout.` });
+              return;
+            }
             commit({ sessions: [session] });
             navigate({ module: 'gym', screen: 'session', sessionId: session.id });
             announce('Workout reopened.');

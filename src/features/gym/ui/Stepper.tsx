@@ -9,7 +9,6 @@ function useHoldRepeat(action: () => void) {
   const actionRef = useRef(action);
   const delay = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const repeat = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
-  const fromPointer = useRef(false);
 
   useEffect(() => {
     actionRef.current = action;
@@ -24,7 +23,6 @@ function useHoldRepeat(action: () => void) {
   return {
     onPointerDown(e: PointerEvent<HTMLButtonElement>) {
       if (e.button !== 0 || e.currentTarget.getAttribute('aria-disabled') === 'true') return;
-      fromPointer.current = true;
       actionRef.current();
       stop();
       delay.current = setTimeout(() => {
@@ -35,13 +33,9 @@ function useHoldRepeat(action: () => void) {
     onPointerLeave: stop,
     onPointerCancel: stop,
     onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
-    // Keyboard (Enter/Space) arrives as a click with no pointer press before it.
-    onClick() {
-      if (fromPointer.current) {
-        fromPointer.current = false;
-        return;
-      }
-      actionRef.current();
+    // Pointer presses already stepped on pointerdown. Keyboard Enter/Space clicks carry detail 0.
+    onClick(e: { detail: number }) {
+      if (e.detail === 0) actionRef.current();
     },
   };
 }
@@ -86,8 +80,15 @@ export function Stepper({
     if (!atMax) onStep(step);
   });
 
+  const cancelled = useRef(false);
   const commit = () => {
     if (text === null) return;
+    // Escape or a cleared field keeps the previous value.
+    if (cancelled.current || text.trim() === '') {
+      cancelled.current = false;
+      setText(null);
+      return;
+    }
     const parsed = Number(text.replace(',', '.'));
     if (Number.isFinite(parsed)) {
       const clamped = Math.min(max, Math.max(min, decimals ? parsed : Math.round(parsed)));
@@ -129,7 +130,7 @@ export function Stepper({
           onKeyDown={(e) => {
             if (e.key === 'Enter') e.currentTarget.blur();
             if (e.key === 'Escape') {
-              setText(null);
+              cancelled.current = true;
               e.currentTarget.blur();
             }
           }}

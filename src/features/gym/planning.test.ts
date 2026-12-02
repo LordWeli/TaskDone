@@ -79,11 +79,11 @@ describe('session lifecycle', () => {
     let x = logSet(logSet(start(), press, s(20, 8), 3, 2), press, s(20, 6), 3, 3);
     x = editSet(x, press, 1, s(22.5, 6), 4);
     expect(x.entries[0]?.sets).toEqual([s(20, 8), s(22.5, 6)]);
-    x = removeSet(x, press, 0, 5);
+    x = removeSet(x, press, 0);
     expect(x.entries[0]?.sets).toEqual([s(22.5, 6)]);
-    x = setDone(x, press, true, 6);
+    x = setDone(x, press, true);
     expect(x.entries[0]?.done).toBe(true);
-    x = setDone(x, press, false, 7);
+    x = setDone(x, press, false);
     expect(x.entries[0]?.done).toBe(false);
   });
 
@@ -96,13 +96,21 @@ describe('session lifecycle', () => {
   it('finish keeps only logged entries; an empty session is discarded', () => {
     expect(finishSession(start(), 9)).toEqual({ kind: 'discarded' });
     let x = logSet(start(), press, s(20, 8), 3, 2);
-    x = setDone(x, row, true, 3);
+    x = setDone(x, row, true);
     const result = finishSession(x, 9);
     expect(result.kind).toBe('finished');
     if (result.kind === 'finished') {
       expect(result.session.finishedAt).toBe(9);
       expect(result.session.entries.map((e) => e.exerciseId)).toEqual(['press']);
     }
+  });
+
+  it('only logging or editing a set moves updatedAt', () => {
+    let x = logSet(start(), press, s(20, 8), 3, 500);
+    x = setDone(x, press, true);
+    x = removeSet(x, press, 0);
+    expect(x.updatedAt).toBe(500);
+    expect(editSet(logSet(x, press, s(1, 1), 3, 600), press, 0, s(2, 2), 700).updatedAt).toBe(700);
   });
 
   it('closes stale sessions from earlier days at their last change', () => {
