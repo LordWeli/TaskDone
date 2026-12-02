@@ -31,16 +31,8 @@ export const GYM = {
     entrySets: 20,
   },
 
-  /** Rest timer between sets. */
-  rest: {
-    defaultS: 90,
-    maxS: 600,
-    stepS: 15,
-    /** Choices on the exercise screen; 0 turns the timer off for that exercise. */
-    options: [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300],
-    /** How long "Rest over" stays after the countdown ends. */
-    doneVisibleMs: 10_000,
-  },
+  /** Rest stopwatch: hides by itself if left running this long (a forgotten workout). */
+  restMaxMs: 30 * 60_000,
 
   /** Sessions shown in a row's mini chart on the Evolution list. */
   sparkPoints: 8,

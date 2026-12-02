@@ -3,7 +3,6 @@ import { CloseIcon, PlusIcon, VideoIcon } from '../../../app/icons';
 import { goBack, navigate, type Route } from '../../../app/router';
 import { GYM } from '../../../config/gym';
 import {
-  formatRest,
   hasErrors,
   linkHost,
   validateExercise,
@@ -79,7 +78,6 @@ function ExerciseForm({
     kind: existing?.kind ?? 'weight',
     videoLinks: existing?.videoLinks ?? [],
     notes: existing?.notes ?? '',
-    restSeconds: existing?.restSeconds ?? GYM.rest.defaultS,
   }));
   const [usedIn, setUsedIn] = useState<string[]>(() =>
     existing
@@ -185,22 +183,6 @@ function ExerciseForm({
               ))}
             </div>
           </fieldset>
-
-          <Field label="Rest between sets">
-            {(props) => (
-              <select
-                {...props}
-                value={draft.restSeconds}
-                onChange={(e) => set('restSeconds', Number(e.target.value))}
-              >
-                {restOptions(draft.restSeconds).map((s) => (
-                  <option key={s} value={s}>
-                    {formatRest(s)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
 
           {workouts.length > 0 && (
             <div className="gym-fieldset">
@@ -407,10 +389,4 @@ function Field({
       )}
     </div>
   );
-}
-
-/** The preset choices, plus the current value if it is not one of them. */
-function restOptions(current: number): number[] {
-  const list: number[] = [...GYM.rest.options];
-  return list.includes(current) ? list : [...list, current].sort((a, b) => a - b);
 }

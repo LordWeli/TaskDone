@@ -56,7 +56,9 @@ test('GymWork: set up, train in any order, finish and see the chart', async ({ p
   await weight.press('Enter');
   await page.getByRole('button', { name: 'Log set 1' }).click();
   await page.getByRole('button', { name: 'Log set 2' }).click();
-  await expect(page.getByRole('region', { name: 'Rest timer' })).toContainText('Rest · Seated row');
+  await expect(page.getByRole('region', { name: 'Rest timer' })).toContainText(
+    'Resting · Seated row',
+  );
   await shot(page, '06-focus');
 
   await page.getByRole('button', { name: /All exercises/ }).click();

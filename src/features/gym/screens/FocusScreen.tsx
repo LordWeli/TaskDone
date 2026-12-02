@@ -139,7 +139,7 @@ function Focus({
             rows={rows}
             data={data}
             onNext={open}
-            onLogged={(e) => timer.start(e.name, e.restSeconds)}
+            onLogged={(e) => timer.start(e.name)}
           />
         ) : (
           <EmptyState
@@ -155,9 +155,7 @@ function Focus({
       </main>
 
       <div className="focus__dock">
-        {timer.rest && (
-          <RestBar rest={timer.rest} now={timer.now} onAdjust={timer.adjust} onStop={timer.stop} />
-        )}
+        {timer.rest && <RestBar rest={timer.rest} now={timer.now} onStop={timer.stop} />}
         <button
           type="button"
           className="secondary-button focus__all"
@@ -222,7 +220,7 @@ function ExercisePanel({
   rows: readonly PlanRow[];
   data: ReturnType<typeof useGymData>;
   onNext: (id: string) => void;
-  /** A new set was logged (not an edit): starts the rest timer. */
+  /** A new set was logged (not an edit): restarts the rest stopwatch. */
   onLogged: (exercise: Exercise) => void;
 }) {
   const actions = useGymActions();

@@ -67,15 +67,13 @@ service cloud.firestore {
     }
 
     function validExercise(e) {
-      return e.keys().hasOnly(['name', 'muscleGroup', 'kind', 'videoLinks', 'notes', 'restSeconds', 'archived', 'createdAt'])
+      return e.keys().hasOnly(['name', 'muscleGroup', 'kind', 'videoLinks', 'notes', 'archived', 'createdAt'])
         && e.keys().hasAll(['name', 'muscleGroup', 'kind', 'videoLinks', 'notes', 'archived', 'createdAt'])
         && e.name is string && e.name.size() >= 1 && e.name.size() <= 80
         && e.muscleGroup is string && e.muscleGroup.size() <= 40
         && e.kind in ['weight', 'time']
         && validLinks(e.videoLinks)
         && e.notes is string && e.notes.size() <= 500
-        // Optional: exercises saved before the rest timer do not have it.
-        && (!('restSeconds' in e) || (e.restSeconds is int && e.restSeconds >= 0 && e.restSeconds <= 600))
         && e.archived is bool
         && e.createdAt is number;
     }

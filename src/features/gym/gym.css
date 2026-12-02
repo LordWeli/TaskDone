@@ -1453,17 +1453,11 @@ button.link-row__text {
   max-width: calc(var(--content-max) - var(--space-8));
   margin: 0 auto var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  overflow: hidden;
   border: 1px solid transparent; /* keeps an edge in forced-colors mode */
   border-radius: var(--radius-lg);
   background: var(--color-brand);
   color: var(--color-on-brand);
   animation: chip-in var(--duration-normal) var(--ease-out) both;
-}
-
-.rest-bar--over {
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
 }
 
 .rest-bar__info {
@@ -1490,15 +1484,10 @@ button.link-row__text {
   line-height: 1.1;
 }
 
-.rest-bar__actions {
-  display: flex;
-  gap: var(--space-1);
-}
-
 .rest-bar__button {
   min-width: 48px;
   min-height: 48px;
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-4);
   border: 1.5px solid currentColor;
   border-radius: var(--radius-full);
   background: transparent;
@@ -1514,28 +1503,12 @@ button.link-row__text {
   color: var(--color-brand);
 }
 
-.rest-bar--over .rest-bar__button--strong {
-  background: var(--color-text-on-accent);
-  color: var(--color-accent);
-}
-
 .rest-bar__button:active {
   transform: scale(var(--press-scale));
 }
 
 .rest-bar__button:focus-visible {
   outline-color: currentColor;
-}
-
-.rest-bar__progress {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 3px;
-  background: currentColor;
-  opacity: 0.5;
-  transform-origin: left;
-  transition: transform 250ms linear;
 }
 
 .focus__all {
@@ -1553,11 +1526,11 @@ button.link-row__text {
 
 /* The rest bar makes the dock taller: keep the last controls reachable. */
 :root:has(.rest-bar) {
-  scroll-padding-block-end: calc(180px + env(safe-area-inset-bottom));
+  scroll-padding-block-end: calc(170px + env(safe-area-inset-bottom));
 }
 
 .gym[data-screen='session']:has(.rest-bar) {
-  padding-bottom: calc(180px + env(safe-area-inset-bottom));
+  padding-bottom: calc(170px + env(safe-area-inset-bottom));
 }
 
 :root:has(.focus__dock) .toaster {
@@ -1729,9 +1702,6 @@ button.link-row__text {
   .suggestion,
   .rest-bar {
     animation-name: fade-only;
-  }
-  .rest-bar__progress {
-    transition: none;
   }
   .rest-bar__button:active {
     transform: none;
