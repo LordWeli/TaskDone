@@ -18,7 +18,22 @@ export interface SuggestionInput {
   today: readonly SetLog[];
 }
 
+/** An exercise that can stand in for another, e.g. when the machine is taken. */
+export interface Alternative {
+  name: string;
+  reason: string;
+}
+
+export interface AlternativesInput {
+  exerciseName: string;
+  muscleGroup: string;
+  kind: ExerciseKind;
+  /** Names from the user's own catalog for the same muscle group, preferred when they fit. */
+  known: readonly string[];
+}
+
 /** Injectable AI boundary: tests use a fake, the app uses Firebase AI Logic. */
 export interface Suggester {
   suggest(input: SuggestionInput): Promise<Suggestion>;
+  alternatives(input: AlternativesInput): Promise<Alternative[]>;
 }

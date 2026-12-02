@@ -47,6 +47,8 @@ export const GYM = {
     timeoutMs: 20_000,
     /** The main model's share. Under load it can hang for a minute instead of failing. */
     attemptTimeoutMs: 8_000,
+    /** How many substitute exercises to ask for. */
+    alternatives: 3,
     goal: 'Build strength with powerlifting-style progressive overload. Prefer small, steady load increases and clean reps over failure.',
   },
 } as const;

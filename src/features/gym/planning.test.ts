@@ -4,6 +4,7 @@ import {
   editSet,
   finishSession,
   itemFor,
+  knownAlternatives,
   logSet,
   nextOpen,
   openSession,
@@ -181,5 +182,23 @@ describe('helpers', () => {
     const list = [1, 2, 3].map((n) => session(String(n), 'a', n, { press: [s(n * 10, 5)] }));
     expect(recentSets(list, 'press', 2)).toEqual([[s(20, 5)], [s(30, 5)]]);
     expect(recentSets(list, 'press', 5, '3')).toHaveLength(2);
+  });
+});
+
+describe('knownAlternatives', () => {
+  it('lists other active exercises of the same muscle group', () => {
+    const chest = exercise('machine', { name: 'Machine press', muscleGroup: 'Chest' });
+    const list = [
+      chest,
+      exercise('bench', { name: 'Bench press', muscleGroup: ' chest ' }),
+      exercise('old', { name: 'Old fly', muscleGroup: 'Chest', archived: true }),
+      exercise('squat2', { name: 'Squat', muscleGroup: 'Legs' }),
+    ];
+    expect(knownAlternatives(list, chest)).toEqual(['Bench press']);
+  });
+
+  it('is empty without a muscle group', () => {
+    const bare = exercise('bare', { muscleGroup: '' });
+    expect(knownAlternatives([bare, exercise('x', { muscleGroup: '' })], bare)).toEqual([]);
   });
 });

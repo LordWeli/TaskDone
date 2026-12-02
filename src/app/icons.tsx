@@ -114,6 +114,12 @@ export const SparkIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const SwapIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+  </Icon>
+);
+
 export const PickListIcon = (p: IconProps) => (
   <Icon weight={2.4} {...p}>
     <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />

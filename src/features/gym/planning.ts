@@ -303,3 +303,19 @@ export function recentSets(
     .slice(-limit)
     .map((x) => [...(x.entry?.sets ?? [])]);
 }
+
+/** Other active exercises of the same muscle group, for the AI to prefer as substitutes. */
+export function knownAlternatives(
+  exercises: readonly Exercise[],
+  exercise: Exercise,
+  limit = 20,
+): string[] {
+  const group = exercise.muscleGroup.trim().toLowerCase();
+  if (!group) return [];
+  return exercises
+    .filter(
+      (e) => e.id !== exercise.id && !e.archived && e.muscleGroup.trim().toLowerCase() === group,
+    )
+    .map((e) => e.name)
+    .slice(0, limit);
+}

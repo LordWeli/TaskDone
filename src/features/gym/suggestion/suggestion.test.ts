@@ -1,4 +1,10 @@
-import { buildPrompt, parseSuggestion, withFallback } from './gemini';
+import {
+  buildAlternativesPrompt,
+  buildPrompt,
+  parseAlternatives,
+  parseSuggestion,
+  withFallback,
+} from './gemini';
 import { localSuggestion } from './local';
 import type { SuggestionInput } from './types';
 
@@ -128,5 +134,54 @@ describe('withFallback', () => {
     const check = expect(run).rejects.toThrow('Suggestion timed out');
     await vi.advanceTimersByTimeAsync(1000);
     await check;
+  });
+});
+
+describe('alternatives boundary', () => {
+  it('prompt carries the exercise, its muscle group and known names', () => {
+    const prompt = buildAlternativesPrompt({
+      exerciseName: 'Machine chest press',
+      muscleGroup: 'Chest',
+      kind: 'weight',
+      known: ['Bench press', 'Push-up'],
+    });
+    expect(prompt).toContain('Machine chest press (Chest)');
+    expect(prompt).toContain(
+      'Prefer these exercises the person already does when they fit: Bench press, Push-up.',
+    );
+  });
+
+  it('leaves out the known line when there are none', () => {
+    const prompt = buildAlternativesPrompt({
+      exerciseName: 'Plank',
+      muscleGroup: '',
+      kind: 'time',
+      known: [],
+    });
+    expect(prompt).toContain('Exercise: Plank, a timed hold.');
+    expect(prompt).not.toContain('already does');
+  });
+
+  it('parses the list, drops bad items and the exercise itself, caps the count', () => {
+    const text = JSON.stringify({
+      alternatives: [
+        { name: ' Bench press ', reason: 'Same push.' },
+        { name: 'machine chest press', reason: 'Itself.' },
+        { name: 42, reason: 'Bad.' },
+        { name: 'Push-up', reason: 'No equipment.' },
+        { name: 'Dips', reason: 'Bodyweight.' },
+        { name: 'Cable fly', reason: 'Fourth.' },
+      ],
+    });
+    expect(parseAlternatives(text, 'Machine chest press')).toEqual([
+      { name: 'Bench press', reason: 'Same push.' },
+      { name: 'Push-up', reason: 'No equipment.' },
+      { name: 'Dips', reason: 'Bodyweight.' },
+    ]);
+  });
+
+  it('rejects an answer with no usable alternative', () => {
+    expect(() => parseAlternatives('{"alternatives":[]}', 'X')).toThrow();
+    expect(() => parseAlternatives('{"weight":1}', 'X')).toThrow();
   });
 });

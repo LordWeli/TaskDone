@@ -7,6 +7,7 @@ import {
   CloseIcon,
   PickListIcon,
   SparkIcon,
+  SwapIcon,
   VideoIcon,
 } from '../../../app/icons';
 import { goBack, navigate } from '../../../app/router';
@@ -23,6 +24,7 @@ import {
 import {
   describeSets,
   itemFor,
+  knownAlternatives,
   lastSessionWith,
   nextOpen,
   planRows,
@@ -30,6 +32,7 @@ import {
   recentSets,
   type PlanRow,
 } from '../planning';
+import { useAlternatives } from '../suggestion/useAlternatives';
 import { useSuggestion } from '../suggestion/useSuggestion';
 import { Stepper } from '../ui/Stepper';
 import { EmptyState } from '../ui/parts';
@@ -230,6 +233,7 @@ function ExercisePanel({
   }
 
   const { state: suggestion, request, dismiss } = useSuggestion(exercise.id);
+  const alternatives = useAlternatives(exercise.id);
   const last = lastSessionWith(data.sessions, exercise.id, session.id);
   const video = exercise.videoLinks[0];
   const next = entry?.done ? nextOpen(rows, exercise.id) : undefined;
@@ -397,6 +401,22 @@ function ExercisePanel({
         </button>
         <button
           type="button"
+          className="tool-button"
+          aria-expanded={alternatives.state.status !== 'idle'}
+          onClick={() =>
+            void alternatives.request({
+              exerciseName: exercise.name,
+              muscleGroup: exercise.muscleGroup,
+              kind: exercise.kind,
+              known: knownAlternatives(data.exercises, exercise),
+            })
+          }
+        >
+          <SwapIcon size={18} />
+          Alternatives
+        </button>
+        <button
+          type="button"
           className="tool-button tool-button--toggle"
           aria-pressed={entry?.done ?? false}
           onClick={() => actions.markDone(session.id, exercise, !(entry?.done ?? false))}
@@ -446,6 +466,42 @@ function ExercisePanel({
             >
               Use these numbers
             </button>
+          )}
+        </div>
+      )}
+
+      {alternatives.state.status !== 'idle' && (
+        <div className="suggestion">
+          <div className="suggestion__head">
+            <p className="suggestion__eyebrow">
+              {alternatives.state.status === 'loading'
+                ? 'Alternatives · asking AI…'
+                : 'Alternatives · AI'}
+            </p>
+            <button
+              type="button"
+              className="icon-button icon-button--on-brand"
+              aria-label="Dismiss alternatives"
+              onClick={alternatives.dismiss}
+            >
+              <CloseIcon size={18} />
+            </button>
+          </div>
+          {alternatives.state.status === 'loading' && (
+            <p className="suggestion__reason">Finding exercises that work the same muscles.</p>
+          )}
+          {alternatives.state.status === 'failed' && (
+            <p className="suggestion__reason">{alternatives.state.message}</p>
+          )}
+          {alternatives.state.status === 'ready' && (
+            <ul className="alternatives">
+              {alternatives.state.items.map((alt) => (
+                <li key={alt.name}>
+                  <p className="suggestion__value">{alt.name}</p>
+                  <p className="suggestion__reason">{alt.reason}</p>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       )}

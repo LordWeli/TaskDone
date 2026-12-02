@@ -144,6 +144,7 @@ describe('focus mode', () => {
     let resolve: (v: { weight: number; reps: number; reason: string }) => void = () => {};
     const suggester: Suggester = {
       suggest: () => new Promise((r) => (resolve = r)),
+      alternatives: vi.fn(),
     };
     const { user } = setup(() => Promise.resolve(suggester));
     await startA(user);
@@ -161,7 +162,7 @@ describe('focus mode', () => {
 
   it('does not ask the AI for an exercise with no history', async () => {
     const suggest = vi.fn();
-    const { user } = setup(() => Promise.resolve({ suggest }));
+    const { user } = setup(() => Promise.resolve({ suggest, alternatives: vi.fn() }));
     await startA(user);
     await user.click(screen.getByRole('button', { name: /All exercises/ }));
     const sheet = screen.getByRole('dialog', { name: 'All exercises' });
@@ -173,7 +174,7 @@ describe('focus mode', () => {
 
   it('asks the AI once a set is logged today, even with no earlier sessions', async () => {
     const suggest = vi.fn(() => new Promise<never>(() => {}));
-    const { user } = setup(() => Promise.resolve({ suggest }));
+    const { user } = setup(() => Promise.resolve({ suggest, alternatives: vi.fn() }));
     await startA(user);
     await user.click(screen.getByRole('button', { name: /All exercises/ }));
     const sheet = screen.getByRole('dialog', { name: 'All exercises' });
@@ -189,11 +190,48 @@ describe('focus mode', () => {
   it('keeps the rule-based suggestion when the AI fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { user } = setup(() =>
-      Promise.resolve({ suggest: () => Promise.reject(new Error('quota')) }),
+      Promise.resolve({
+        suggest: () => Promise.reject(new Error('quota')),
+        alternatives: vi.fn(),
+      }),
     );
     await startA(user);
     await user.click(screen.getByRole('button', { name: 'Suggest' }));
     expect(await screen.findByText('Rule-based suggestion')).toBeInTheDocument();
     expect(screen.getByText(/AI is unavailable right now/)).toBeInTheDocument();
+  });
+
+  it('asks the AI for alternatives with no history and lists them', async () => {
+    const alternatives = vi.fn(() =>
+      Promise.resolve([
+        { name: 'Dumbbell row', reason: 'Same pull, free weights.' },
+        { name: 'Cable row', reason: 'Same angle on a cable.' },
+      ]),
+    );
+    const { user } = setup(() => Promise.resolve({ suggest: vi.fn(), alternatives }));
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: /All exercises/ }));
+    const sheet = screen.getByRole('dialog', { name: 'All exercises' });
+    await user.click(within(sheet).getByRole('button', { name: /Seated row/ }));
+    await user.click(screen.getByRole('button', { name: 'Alternatives' }));
+
+    expect(await screen.findByText('Dumbbell row')).toBeInTheDocument();
+    expect(screen.getByText('Same angle on a cable.')).toBeInTheDocument();
+    expect(screen.getByText('Alternatives · AI')).toBeInTheDocument();
+    expect(alternatives).toHaveBeenCalledWith(
+      expect.objectContaining({ exerciseName: 'Seated row', kind: 'weight' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Dismiss alternatives' }));
+    expect(screen.queryByText('Dumbbell row')).not.toBeInTheDocument();
+  });
+
+  it('says so when the AI cannot give alternatives', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { user } = setup(() =>
+      Promise.resolve({ suggest: vi.fn(), alternatives: () => Promise.reject(new Error('busy')) }),
+    );
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: 'Alternatives' }));
+    expect(await screen.findByText(/AI is unavailable right now/)).toBeInTheDocument();
   });
 });

@@ -3,7 +3,13 @@ import { GYM } from '../../../config/gym';
 import { ensureAppCheck } from '../../../lib/appCheck';
 import { firebaseApp } from '../../../lib/firebase';
 import type { SetLog } from '../model';
-import type { Suggester, Suggestion, SuggestionInput } from './types';
+import type {
+  Alternative,
+  AlternativesInput,
+  Suggester,
+  Suggestion,
+  SuggestionInput,
+} from './types';
 
 /** Prompt sent to the model. Only training data for this exercise; nothing personal. */
 export function buildPrompt(input: SuggestionInput): string {
@@ -32,6 +38,52 @@ export function buildPrompt(input: SuggestionInput): string {
   ].join('\n');
 }
 
+/** Prompt for substitutes. Only the exercise and catalog names; nothing personal. */
+export function buildAlternativesPrompt(input: AlternativesInput): string {
+  const n = GYM.suggestion.alternatives;
+  return [
+    `You are a strength coach. Suggest ${n} exercises that can replace one exercise in today's workout, for example when the machine is taken.`,
+    `Goal: ${GYM.suggestion.goal}`,
+    `Exercise: ${input.exerciseName}${input.muscleGroup ? ` (${input.muscleGroup})` : ''}, ${input.kind === 'time' ? 'a timed hold' : 'a weighted lift'}.`,
+    'Each one must train the same muscles with a similar movement and be common in a regular gym.',
+    input.known.length
+      ? `Prefer these exercises the person already does when they fit: ${input.known.join(', ')}.`
+      : '',
+    'Do not repeat the exercise itself.',
+    'Give "name" as the usual exercise name and "reason" as one short sentence in plain English (max 100 characters).',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+const alternativesSchema = Schema.object({
+  properties: {
+    alternatives: Schema.array({
+      items: Schema.object({
+        properties: { name: Schema.string(), reason: Schema.string() },
+      }),
+    }),
+  },
+});
+
+export function parseAlternatives(text: string, exerciseName: string): Alternative[] {
+  const data = JSON.parse(text) as { alternatives?: unknown };
+  if (!Array.isArray(data.alternatives)) throw new Error('Unexpected alternatives shape');
+  const same = exerciseName.trim().toLowerCase();
+  const list = (data.alternatives as unknown[])
+    .flatMap((item) => {
+      const { name, reason } = (item ?? {}) as Record<string, unknown>;
+      if (typeof name !== 'string' || typeof reason !== 'string') return [];
+      const clean = name.trim().slice(0, 60);
+      return clean && clean.toLowerCase() !== same
+        ? [{ name: clean, reason: reason.trim().slice(0, 160) }]
+        : [];
+    })
+    .slice(0, GYM.suggestion.alternatives);
+  if (list.length === 0) throw new Error('No alternatives in the answer');
+  return list;
+}
+
 const schema = Schema.object({
   properties: {
     weight: Schema.number(),
@@ -58,27 +110,40 @@ export function createGeminiSuggester(): Suggester {
   ensureAppCheck(app);
   // Limited-use tokens: each one is good for a single request (replay protection).
   const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
-  const generationConfig = {
-    responseMimeType: 'application/json',
-    responseSchema: schema,
-    maxOutputTokens: GYM.suggestion.maxOutputTokens,
-    temperature: 0.2,
-  };
-  const models = [GYM.suggestion.model, GYM.suggestion.fallbackModel].map((model) =>
-    getGenerativeModel(ai, { model, generationConfig }),
-  );
+  // One model per schema: the main one first, then the lighter fallback.
+  const modelsFor = (responseSchema: typeof schema) =>
+    [GYM.suggestion.model, GYM.suggestion.fallbackModel].map((model) =>
+      getGenerativeModel(ai, {
+        model,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema,
+          maxOutputTokens: GYM.suggestion.maxOutputTokens,
+          temperature: 0.2,
+        },
+      }),
+    );
+  const loadModels = modelsFor(schema);
+  const alternativeModels = modelsFor(alternativesSchema);
+  const ask = <T>(
+    models: typeof loadModels,
+    prompt: string,
+    parse: (text: string) => T,
+  ): Promise<T> =>
+    withFallback(
+      models.map((model) => async (timeoutMs) => {
+        // The SDK aborts the fetch itself, so a slow model does not keep a request open.
+        const result = await model.generateContent(prompt, { timeout: timeoutMs });
+        return parse(result.response.text());
+      }),
+      { totalMs: GYM.suggestion.timeoutMs, attemptMs: GYM.suggestion.attemptTimeoutMs },
+    );
   return {
-    async suggest(input) {
-      const prompt = buildPrompt(input);
-      return withFallback(
-        models.map((model) => async (timeoutMs) => {
-          // The SDK aborts the fetch itself, so a slow model does not keep a request open.
-          const result = await model.generateContent(prompt, { timeout: timeoutMs });
-          return parseSuggestion(result.response.text());
-        }),
-        { totalMs: GYM.suggestion.timeoutMs, attemptMs: GYM.suggestion.attemptTimeoutMs },
-      );
-    },
+    suggest: (input) => ask(loadModels, buildPrompt(input), parseSuggestion),
+    alternatives: (input) =>
+      ask(alternativeModels, buildAlternativesPrompt(input), (text) =>
+        parseAlternatives(text, input.exerciseName),
+      ),
   };
 }
 
