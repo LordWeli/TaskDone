@@ -1,0 +1,172 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { App } from '../../app/App';
+import { createMemoryStore } from '../tasks/localStore';
+import { createMemoryGymStore } from './localStore';
+import { emptyGymSnapshot } from './store';
+import type { Suggester } from './suggestion/types';
+import { exercise, s, session, workout } from './testData';
+
+function seed() {
+  return createMemoryGymStore({
+    ...emptyGymSnapshot(),
+    exercises: [
+      exercise('press', {
+        name: 'Overhead press',
+        videoLinks: [{ label: 'Form', url: 'https://example.com/v' }],
+      }),
+      exercise('row', { name: 'Seated row' }),
+      exercise('squat', { name: 'Squat' }),
+    ],
+    workouts: [
+      workout('a', 'A', ['press', 'row'], { name: 'Upper body' }),
+      workout('b', 'B', ['squat'], { name: 'Lower body' }),
+    ],
+    // Last finished was A, so B is up next.
+    sessions: [session('old', 'a', 1, { press: [s(20, 8), s(20, 8), s(20, 7)] })],
+  });
+}
+
+function setup(suggester?: () => Promise<Suggester>) {
+  window.history.replaceState(null, '', '#/gym');
+  const gymStore = seed();
+  const user = userEvent.setup();
+  render(
+    <App store={createMemoryStore()} gymStore={gymStore} {...(suggester ? { suggester } : {})} />,
+  );
+  return { user, gymStore };
+}
+
+afterEach(() => window.history.replaceState(null, '', '#/'));
+
+describe('module shell', () => {
+  it('switches modules from the tab bar', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '#/');
+    render(<App store={createMemoryStore()} gymStore={seed()} />);
+    expect(screen.getByRole('textbox', { name: 'New task' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Modules' });
+    expect(within(nav).getByRole('link', { name: 'Tasks' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await user.click(within(nav).getByRole('link', { name: 'GymWork' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'GymWork' })).toBeInTheDocument();
+  });
+});
+
+describe('hub', () => {
+  it('preselects the suggested workout and switches the card with the letters', async () => {
+    const { user } = setup();
+    const group = screen.getByRole('group', { name: 'Choose workout' });
+    expect(within(group).getByRole('button', { name: 'B, Lower body' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Start Workout B' })).toBeInTheDocument();
+
+    await user.click(within(group).getByRole('button', { name: 'A, Upper body' }));
+    expect(screen.getByRole('heading', { name: 'Workout A' })).toBeInTheDocument();
+    expect(screen.getByText(/Upper body · 2 exercises/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start Workout A' })).toBeInTheDocument();
+  });
+});
+
+describe('focus mode', () => {
+  async function startA(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'A, Upper body' }));
+    await user.click(screen.getByRole('button', { name: 'Start Workout A' }));
+  }
+
+  it('prefills from last time, steps the weight and logs sets', async () => {
+    const { user, gymStore } = setup();
+    await startA(user);
+    expect(screen.getByRole('heading', { level: 1, name: 'Overhead press' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Modules' })).not.toBeInTheDocument();
+
+    const weight = screen.getByRole('textbox', { name: 'Weight (kg) in kilograms' });
+    expect(weight).toHaveValue('20');
+    expect(screen.getByText('Last time: 20 × 8, 8, 7')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Increase weight (kg)' }));
+    expect(weight).toHaveValue('22.5');
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+
+    expect(
+      screen.getByRole('button', { name: /Edit set 1: 22.5 kilograms, 8 reps/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Log set 2' })).toBeInTheDocument();
+    const open = gymStore.getSnapshot().sessions.find((x) => x.finishedAt === null);
+    expect(open?.entries[0]?.sets).toEqual([s(22.5, 8)]);
+  });
+
+  it('opens any exercise from the picker and marks it done by hand', async () => {
+    const { user } = setup();
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: /All exercises/ }));
+    const sheet = screen.getByRole('dialog', { name: 'All exercises' });
+    await user.click(within(sheet).getByRole('button', { name: /Seated row/ }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Seated row' })).toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Mark done' });
+    await user.click(toggle);
+    expect(screen.getByRole('button', { name: 'Done' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('progressbar', { name: 'Exercises done' })).toHaveAttribute(
+      'aria-valuetext',
+      '1 of 2 exercises done',
+    );
+  });
+
+  it('finishes the workout and returns to the hub', async () => {
+    const { user, gymStore } = setup();
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'GymWork' })).toBeInTheDocument();
+    expect(screen.getByText(/Upper body finished: 1 exercise, 1 set/)).toBeInTheDocument();
+    expect(gymStore.getSnapshot().sessions.every((x) => x.finishedAt !== null)).toBe(true);
+  });
+
+  it('undo of finish does not reopen when another workout is in progress', async () => {
+    const { user, gymStore } = setup();
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    await user.click(screen.getByRole('button', { name: 'Start Workout B' }));
+    await user.click(undo);
+    const open = gymStore.getSnapshot().sessions.filter((x) => x.finishedAt === null);
+    expect(open).toHaveLength(1);
+    expect(open[0]?.workoutId).toBe('b');
+  });
+
+  it('shows the rule-based suggestion at once and the AI one when it arrives', async () => {
+    let resolve: (v: { weight: number; reps: number; reason: string }) => void = () => {};
+    const suggester: Suggester = {
+      suggest: () => new Promise((r) => (resolve = r)),
+    };
+    const { user } = setup(() => Promise.resolve(suggester));
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: 'Suggest' }));
+    expect(await screen.findByText(/Rule-based suggestion · asking AI/)).toBeInTheDocument();
+    expect(screen.getByText('Try 20 kg × 8 on every set')).toBeInTheDocument();
+
+    await act(async () => resolve({ weight: 21, reps: 8, reason: 'Small jump.' }));
+    expect(screen.getByText('Suggestion · AI')).toBeInTheDocument();
+    expect(screen.getByText('Try 21 kg × 8 on every set')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Use these numbers' }));
+    expect(screen.getByRole('textbox', { name: 'Weight (kg) in kilograms' })).toHaveValue('21');
+  });
+
+  it('keeps the rule-based suggestion when the AI fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { user } = setup(() =>
+      Promise.resolve({ suggest: () => Promise.reject(new Error('quota')) }),
+    );
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: 'Suggest' }));
+    expect(await screen.findByText('Rule-based suggestion')).toBeInTheDocument();
+    expect(screen.getByText(/AI is unavailable right now/)).toBeInTheDocument();
+  });
+});

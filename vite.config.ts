@@ -22,9 +22,9 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        // Matches --color-bg (paper-50); manifest values cannot read CSS variables.
-        background_color: '#fffbef',
-        theme_color: '#fffbef',
+        // Matches --color-bg (cream-100); manifest values cannot read CSS variables.
+        background_color: '#f2ebe7',
+        theme_color: '#f2ebe7',
         categories: ['productivity'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -56,6 +56,8 @@ export default defineConfig({
             id.includes('node_modules/firebase/firestore')
           )
             return 'firebase-firestore';
+          // Firebase AI Logic and App Check load only when "Suggest" is tapped.
+          if (/node_modules\/@?firebase\/(ai|app-check)\//.test(id)) return 'firebase-ai';
           if (
             id.includes('node_modules/@firebase/auth') ||
             id.includes('node_modules/firebase/auth')

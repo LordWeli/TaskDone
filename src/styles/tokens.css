@@ -1,70 +1,92 @@
 /*
- * Design tokens: option A "Sticky Note" (chosen by the owner).
- * Components use only these semantic tokens. Contrast measured (WCAG 2.2 AA):
- * text 14.9:1, muted text >= 5.7:1 on every surface, ink on yellow 9:1,
- * control edges and focus ring >= 3:1.
+ * Design tokens: cream / graphite / burgundy / red (owner's choice, 2026-12-01).
+ * Source: docs/superpowers/specs/2026-12-01-gymwork-design.md, section 9.
+ * Components use only the semantic tokens. Contrast measured (WCAG 2.2 AA):
+ * text 12.8:1 on bg, muted text 5.2:1 on bg and 4.9:1 on accent-soft,
+ * white on accent 5.0:1, cream on brand 10.8:1, brand on accent-soft 10.1:1,
+ * control edge 3.5:1 on bg. Two pairs fail and must not be used:
+ * muted text on surface-muted (4.4:1) and accent as text on bg (4.3:1).
  */
 :root {
   /* Primitives */
-  --paper-50: #fffbef;
-  --paper-100: #f6efda;
-  --paper-200: #eadfc2;
-  --paper-500: #8a7c5a;
-  --ink-600: #665c44;
-  --ink-900: #2a2414;
+  --cream-100: #f2ebe7;
+  --cream-200: #e4d8d2;
+  --cream-300: #dccfc9;
+  --cream-50: #e9dcd6;
+  --taupe-500: #8a7a74;
+  --taupe-700: #6b5f5c;
+  --graphite-900: #262626;
+  --graphite-200: #d9cfca;
   --white: #ffffff;
-  --yellow-100: #fff1c2;
-  --yellow-400: #f5be0b;
-  --yellow-500: #e5ac00;
-  --green-50: #e3f2e6;
-  --green-700: #28704a;
-  --blue-50: #e5ecfb;
-  --blue-600: #2d58c8;
-  --red-600: #c8243f;
+  --rose-100: #f7dfe2;
+  --rose-300: #b98a91;
+  --red-500: #cf3147;
+  --red-600: #b32a3e;
+  --red-700: #a3182d;
+  --burgundy-800: #591f28;
 
   /* Color: surfaces */
-  --color-bg: var(--paper-50);
+  --color-bg: var(--cream-100);
   --color-surface: var(--white);
-  --color-surface-muted: var(--paper-100);
-  --color-border: var(--paper-200);
-  --color-border-strong: var(--paper-500); /* 4.1:1 on surface, for control edges */
+  --color-surface-muted: var(--cream-200);
+  --color-border: var(--cream-300);
+  --color-border-strong: var(--taupe-500); /* control edges, 3.5:1 on bg */
+  --color-control-edge: var(--taupe-500);
 
   /* Color: text */
-  --color-text: var(--ink-900);
-  --color-text-muted: var(--ink-600);
-  --color-text-on-accent: var(--ink-900);
+  --color-text: var(--graphite-900);
+  --color-text-muted: var(--taupe-700);
+  --color-text-on-accent: var(--white);
 
-  /* Color: accent (the add action) and states */
-  --color-accent: var(--yellow-400);
-  --color-accent-strong: var(--yellow-500);
-  --color-accent-soft: var(--yellow-100);
-  --color-success: var(--green-700);
-  --color-success-soft: var(--green-50);
-  --color-xp: var(--blue-600);
-  --color-xp-soft: var(--blue-50);
-  --color-streak: var(--red-600);
-  --color-danger: var(--red-600); /* errors; 5.4:1 on bg */
-  --color-focus: var(--ink-900);
-  --color-scrim: rgb(42 36 20 / 0.4);
+  /* Color: brand (hero card, highlighted text) */
+  --color-brand: var(--burgundy-800);
+  --color-on-brand: var(--cream-100);
+  --color-on-brand-muted: var(--cream-50);
+  --color-brand-edge: var(--rose-300); /* 4.3:1 on brand, outlines on the hero card */
+
+  /* Color: accent (main action, active and done states; always with white text) */
+  --color-accent: var(--red-500);
+  --color-accent-strong: var(--red-600);
+  --color-accent-soft: var(--rose-100);
+  --color-on-accent-soft: var(--burgundy-800);
+
+  /* Color: states (Tasks keeps its names, mapped onto the brand) */
+  --color-success: var(--red-500); /* fills only */
+  --color-success-text: var(--burgundy-800);
+  --color-success-soft: var(--rose-100);
+  --color-xp: var(--burgundy-800);
+  --color-xp-soft: var(--rose-100);
+  --color-streak: var(--red-500);
+  --color-danger: var(--red-700); /* 6.5:1 on bg */
+  --color-focus: var(--graphite-900);
+  --color-scrim: rgb(38 38 38 / 0.55);
   --color-on-inverse: var(--white);
   --color-inverse-hover: rgb(255 255 255 / 0.14);
 
-  /* Type */
-  --font-sans: 'Figtree Variable', Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display:
-    'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif;
+  /* Color: module tab bar */
+  --color-nav-bg: var(--graphite-900);
+  --color-nav-text: var(--graphite-200);
+
+  /* Type: system stack (SF Pro on Apple), Inter as fallback elsewhere */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --tracking-display: -0.02em;
+  --tracking-label: 0.08em;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
   --text-2xl: 1.75rem;
+  --text-3xl: 2.125rem;
+  --text-display: 4rem;
   --leading-tight: 1.2;
   --leading-normal: 1.5;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
+  --weight-heavy: 800;
 
   /* Space (4px grid) */
   --space-1: 0.25rem;
@@ -80,13 +102,16 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 20px; /* = radius-md + space-2 inset, for the add card */
+  --radius-xl: 24px;
   --radius-full: 999px;
-  --shadow-card: 0 1px 2px rgb(42 36 20 / 0.05), 0 2px 8px rgb(42 36 20 / 0.05);
-  --shadow-raised: 0 2px 4px rgb(42 36 20 / 0.06), 0 10px 28px rgb(42 36 20 / 0.1);
+  --shadow-card: 0 1px 2px rgb(38 38 38 / 0.05), 0 2px 8px rgb(38 38 38 / 0.05);
+  --shadow-raised: 0 2px 4px rgb(38 38 38 / 0.06), 0 10px 28px rgb(38 38 38 / 0.1);
+  --shadow-sheet: 0 -8px 30px rgb(38 38 38 / 0.25);
 
   /* Sizing */
   --touch-target: 44px;
   --content-max: 40rem;
+  --tabbar-height: 76px;
 
   /* Motion (see src/lib/motion.ts for JS-driven timings) */
   --duration-press: 150ms;
@@ -96,5 +121,6 @@
   --duration-celebrate: 700ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --press-scale: 0.96;
 }

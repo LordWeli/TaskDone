@@ -3,20 +3,20 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
-const YELLOW = '#f5be0b';
-const INK = '#2a2414';
+const TILE = '#591f28'; // --color-brand
+const MARK = '#f2ebe7'; // --color-on-brand
 const OUT = 'public/icons';
 
 // Rounded tile for "any" purpose icons (transparent corners).
 const rounded = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="${YELLOW}"/>
-  <path d="M18 33l9 9 19-20" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  <rect width="64" height="64" rx="14" fill="${TILE}"/>
+  <path d="M18 33l9 9 19-20" fill="none" stroke="${MARK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 // Full-bleed square: maskable (Android crops it) and Apple touch icon (iOS rounds it).
 // The check sits inside the central 80% safe zone.
 const fullBleed = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="${YELLOW}"/>
-  <path d="M22 33.5l7 7 14.5-15.5" fill="none" stroke="${INK}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  <rect width="64" height="64" fill="${TILE}"/>
+  <path d="M22 33.5l7 7 14.5-15.5" fill="none" stroke="${MARK}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const targets = [
   ['icon-192.png', 192, rounded],

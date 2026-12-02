@@ -34,7 +34,7 @@ Dashboard diário para visualizar tarefas a fazer, concluí-las rapidamente e ac
 
 - Não fugir da ideia do projeto nem adicionar funcionalidades muito distintas do definido.
 - Se surgir uma ideia nova, **não implemente**: registre em `IDEAS.md` (título + uma linha de justificativa) e avise o dono ao final, para ele decidir se faz sentido no futuro.
-- Sem importação/exportação de dados. Sem integrações externas na v1.
+- Sem importação/exportação de dados. Sem integrações externas na v1, **exceto** a sugestão de carga por IA dentro do módulo GymWork (ver seção 10).
 
 ## 3. Fluxo
 
@@ -70,7 +70,7 @@ Dashboard, de cima para baixo (mobile first):
 
 - Clima: bonito e vivo, que chame atenção para **adicionar nova tarefa** e para **concluir as abertas**. Referências: Apple Notes e Google Keep (simplicidade e cards limpos).
 - Tema: **claro** (o dono usa tema escuro no dia a dia, então o claro destaca mais). Não implementar tema escuro na v1.
-- Cores e fonte: não definidas. Apresentar **2 a 3 opções de paleta + par de fontes** (com swatches e uma prévia real do dashboard) e esperar a escolha do dono antes de travar o design.
+- Cores e fonte: redefinidas pelo dono em 2026-12-01 (paleta creme/grafite/bordô/vermelho, fonte do sistema com Inter de reserva). Valores e tokens em `docs/superpowers/specs/2026-12-01-gymwork-design.md`, seção 9. Valem para o app inteiro.
 - Nível de visual: ferramenta funcional e rápida, **com animações** (microinterações ao concluir, adicionar e apagar; celebração ao completar o dia e ao subir de nível). Sem exagero de site de impacto.
 
 ## 7. Gamificação (v1)
@@ -106,6 +106,14 @@ Além disso:
 - Frontend: React + Vite + TypeScript, PWA.
 - Dados e login: Firebase (Firestore + Authentication por e-mail e senha).
 - Hospedagem: a definir com o dono (Firebase Hosting, Vercel ou Cloudflare Pages).
+
+## 10. Módulos (decidido em 2026-12-01)
+
+O TaskDone passa a ser um app pessoal de uso geral, organizado em módulos, com barra de abas inferior (**Tasks | GymWork**). Novos módulos entram como novas abas.
+
+- **Tasks:** tudo o que está nas seções 1 a 9 continua valendo.
+- **GymWork:** treinos (A, B, C, D...), exercícios com links de vídeo, registro de carga por série, execução em modo foco com exercícios em qualquer ordem, evolução de carga em gráficos e sugestão de carga por IA (Gemini via Firebase AI Logic, camada gratuita). **Sem gamificação** (sem XP/streak/badges de treino) e **sem tela de histórico de treinos**. Fonte da verdade do módulo: `docs/superpowers/specs/2026-12-01-gymwork-design.md`.
+- Esta seção é uma decisão explícita do dono e amplia o escopo da seção 2 ("não fugir da ideia do projeto") somente para o GymWork.
 
 ## Decisões abertas (use o default e avise)
 
