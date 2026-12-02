@@ -43,6 +43,63 @@ service cloud.firestore {
         && (!('perfectDay' in s) || s.perfectDay == null || s.perfectDay is map);
     }
 
+
+    // ---------- GymWork (limits mirror src/config/gym.ts) ----------
+
+    function isHttpUrl(v) {
+      return v is string && v.size() <= 500 && v.matches('^https?://.+');
+    }
+
+    function validLink(l) {
+      return l is map && l.keys().hasOnly(['label', 'url']) && l.keys().hasAll(['label', 'url'])
+        && l.label is string && l.label.size() <= 60
+        && isHttpUrl(l.url);
+    }
+
+    // Rules have no loops: lists are checked element by element up to their limit.
+    function validLinks(list) {
+      return list is list && list.size() <= 10
+        && (list.size() < 1 || validLink(list[0])) && (list.size() < 2 || validLink(list[1]))
+        && (list.size() < 3 || validLink(list[2])) && (list.size() < 4 || validLink(list[3]))
+        && (list.size() < 5 || validLink(list[4])) && (list.size() < 6 || validLink(list[5]))
+        && (list.size() < 7 || validLink(list[6])) && (list.size() < 8 || validLink(list[7]))
+        && (list.size() < 9 || validLink(list[8])) && (list.size() < 10 || validLink(list[9]));
+    }
+
+    function validExercise(e) {
+      return e.keys().hasOnly(['name', 'muscleGroup', 'kind', 'videoLinks', 'notes', 'archived', 'createdAt'])
+        && e.keys().hasAll(['name', 'muscleGroup', 'kind', 'videoLinks', 'notes', 'archived', 'createdAt'])
+        && e.name is string && e.name.size() >= 1 && e.name.size() <= 80
+        && e.muscleGroup is string && e.muscleGroup.size() <= 40
+        && e.kind in ['weight', 'time']
+        && validLinks(e.videoLinks)
+        && e.notes is string && e.notes.size() <= 500
+        && e.archived is bool
+        && e.createdAt is number;
+    }
+
+    function validWorkout(w) {
+      return w.keys().hasOnly(['name', 'letter', 'order', 'items', 'createdAt'])
+        && w.keys().hasAll(['name', 'letter', 'order', 'items', 'createdAt'])
+        && w.name is string && w.name.size() >= 1 && w.name.size() <= 60
+        && w.letter is string && w.letter.matches('^[A-Z]$')
+        && w.order is number
+        && w.items is list && w.items.size() <= 30
+        && w.createdAt is number;
+    }
+
+    function validSession(s) {
+      return s.keys().hasOnly(['workoutId', 'workoutName', 'day', 'startedAt', 'finishedAt', 'updatedAt', 'entries'])
+        && s.keys().hasAll(['workoutId', 'workoutName', 'day', 'startedAt', 'finishedAt', 'updatedAt', 'entries'])
+        && s.workoutId is string && s.workoutId.size() >= 1 && s.workoutId.size() <= 200
+        && s.workoutName is string && s.workoutName.size() >= 1 && s.workoutName.size() <= 60
+        && s.day is string && s.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && s.startedAt is number
+        && (s.finishedAt == null || s.finishedAt is number)
+        && s.updatedAt is number
+        && s.entries is list && s.entries.size() <= 30;
+    }
+
     match /users/{uid}/tasks/{taskId} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid) && validTask(request.resource.data);
@@ -51,6 +108,22 @@ service cloud.firestore {
     match /users/{uid}/stats/{docId} {
       allow read: if isOwner(uid);
       allow create, update: if isOwner(uid) && docId == 'summary' && validStats(request.resource.data);
+    }
+
+    match /users/{uid}/exercises/{exerciseId} {
+      // Exercises are archived, never deleted: their evolution stays.
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validExercise(request.resource.data);
+    }
+
+    match /users/{uid}/workouts/{workoutId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validWorkout(request.resource.data);
+    }
+
+    match /users/{uid}/sessions/{sessionId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validSession(request.resource.data);
     }
   }
 }

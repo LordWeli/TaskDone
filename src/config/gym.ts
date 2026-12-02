@@ -1,0 +1,46 @@
+/** GymWork rule values. Single source: no magic numbers elsewhere in features/gym. */
+export const GYM = {
+  /** Stepper increments in Focus mode. */
+  weightStepKg: 2.5,
+  timeStepS: 5,
+  repStep: 1,
+  /** Largest value a stepper accepts. */
+  maxWeightKg: 999,
+  maxReps: 999,
+
+  /** Defaults when an exercise is added to a workout. */
+  defaultSets: 3,
+  defaultRepTarget: 10,
+  defaultTimeTargetS: 45,
+
+  /** Field limits, mirrored in firestore.rules. */
+  limits: {
+    exerciseName: 80,
+    muscleGroup: 40,
+    videoLinks: 10,
+    videoLabel: 60,
+    videoUrl: 500,
+    notes: 500,
+    workoutName: 60,
+    workoutItems: 30,
+    setsMin: 1,
+    setsMax: 10,
+    targetMin: 1,
+    targetMax: 999,
+    sessionEntries: 30,
+    entrySets: 20,
+  },
+
+  /** Sessions shown in a row's mini chart on the Evolution list. */
+  sparkPoints: 8,
+
+  /** Load suggestion (local rule and AI). */
+  suggestion: {
+    historySessions: 6,
+    /** Firebase AI Logic model: a Flash model on the Gemini Developer API free tier (checked 2026-12-02). */
+    model: 'gemini-3.8-flash',
+    maxOutputTokens: 256,
+    timeoutMs: 12_000,
+    goal: 'Build strength with powerlifting-style progressive overload. Prefer small, steady load increases and clean reps over failure.',
+  },
+} as const;

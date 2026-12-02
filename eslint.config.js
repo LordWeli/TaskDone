@@ -25,7 +25,15 @@ export default tseslint.config(
         {
           allowConstantExport: true,
           // Context hooks live next to their provider.
-          allowExportNames: ['useStore', 'useSnapshot', 'useAnnounce', 'useToast'],
+          allowExportNames: [
+            'useStore',
+            'useSnapshot',
+            'useAnnounce',
+            'useToast',
+            'useGymStore',
+            'useGymSnapshot',
+            'useSuggesterLoader',
+          ],
         },
       ],
     },

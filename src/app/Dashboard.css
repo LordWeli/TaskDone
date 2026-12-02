@@ -3,7 +3,7 @@
   margin-inline: auto;
   /* Side insets clear the notch in landscape. Physical sides on purpose: safe areas are physical. */
   padding-top: env(safe-area-inset-top);
-  padding-bottom: calc(var(--space-10) * 3);
+  padding-bottom: calc(var(--space-10) * 3 + var(--tabbar-offset, 0px));
   padding-left: max(var(--space-4), env(safe-area-inset-left));
   padding-right: max(var(--space-4), env(safe-area-inset-right));
 }
