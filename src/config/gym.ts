@@ -39,8 +39,11 @@ export const GYM = {
     historySessions: 6,
     /** Firebase AI Logic model, stable and on the Gemini Developer API free tier (checked 2026-12-02). */
     model: 'gemini-4-hydrogen',
+    /** Tried when the main model fails (overloaded, quota). Lighter, stable, no billing (checked 2026-12-02). */
+    fallbackModel: 'gemini-3.5-flash-lite',
     /** Output includes thinking tokens, so leave room beyond the short JSON answer. */
     maxOutputTokens: 2048,
+    /** Shared by both models: the fallback only gets what the main model left. */
     timeoutMs: 20_000,
     goal: 'Build strength with powerlifting-style progressive overload. Prefer small, steady load increases and clean reps over failure.',
   },

@@ -1,4 +1,4 @@
-import { buildPrompt, parseSuggestion } from './gemini';
+import { buildPrompt, parseSuggestion, withFallback } from './gemini';
 import { localSuggestion } from './local';
 import type { SuggestionInput } from './types';
 
@@ -68,5 +68,42 @@ describe('Gemini boundary', () => {
     expect(() => parseSuggestion('{"weight":"heavy"}')).toThrow();
     expect(() => parseSuggestion('{"weight":-5,"reps":8,"reason":"x"}')).toThrow();
     expect(() => parseSuggestion('not json')).toThrow();
+  });
+});
+
+describe('withFallback', () => {
+  beforeEach(() => vi.spyOn(console, 'warn').mockImplementation(() => {}));
+
+  it('uses the first model when it answers', async () => {
+    const second = vi.fn(() => Promise.resolve('lite'));
+    await expect(withFallback([() => Promise.resolve('main'), second], 1000)).resolves.toBe('main');
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('asks the next model when one fails', async () => {
+    const overloaded = () => Promise.reject(new Error('503 high demand'));
+    await expect(withFallback([overloaded, () => Promise.resolve('lite')], 1000)).resolves.toBe(
+      'lite',
+    );
+  });
+
+  it('throws the last error when every model fails', async () => {
+    await expect(
+      withFallback(
+        [() => Promise.reject(new Error('a')), () => Promise.reject(new Error('b'))],
+        1000,
+      ),
+    ).rejects.toThrow('b');
+  });
+
+  it('stops at the shared timeout', async () => {
+    vi.useFakeTimers();
+    const second = vi.fn(() => Promise.resolve('lite'));
+    const run = withFallback([() => new Promise<string>(() => {}), second], 1000);
+    const check = expect(run).rejects.toThrow('Suggestion timed out');
+    await vi.advanceTimersByTimeAsync(1000);
+    await check;
+    expect(second).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 });

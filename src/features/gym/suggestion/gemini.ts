@@ -57,24 +57,55 @@ export function createGeminiSuggester(): Suggester {
   ensureAppCheck(app);
   // Limited-use tokens: each one is good for a single request (replay protection).
   const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
-  const model = getGenerativeModel(ai, {
-    model: GYM.suggestion.model,
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: schema,
-      maxOutputTokens: GYM.suggestion.maxOutputTokens,
-      temperature: 0.2,
-    },
-  });
+  const generationConfig = {
+    responseMimeType: 'application/json',
+    responseSchema: schema,
+    maxOutputTokens: GYM.suggestion.maxOutputTokens,
+    temperature: 0.2,
+  };
+  const models = [GYM.suggestion.model, GYM.suggestion.fallbackModel].map((model) =>
+    getGenerativeModel(ai, { model, generationConfig }),
+  );
   return {
     async suggest(input) {
-      const result = await Promise.race([
-        model.generateContent(buildPrompt(input)),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Suggestion timed out')), GYM.suggestion.timeoutMs),
+      const prompt = buildPrompt(input);
+      return withFallback(
+        models.map(
+          (model) => async () =>
+            parseSuggestion((await model.generateContent(prompt)).response.text()),
         ),
-      ]);
-      return parseSuggestion(result.response.text());
+        GYM.suggestion.timeoutMs,
+      );
     },
   };
+}
+
+/**
+ * Runs the attempts in order and returns the first success. A failure moves on
+ * to the next attempt; the timeout covers all of them together.
+ */
+export async function withFallback<T>(
+  attempts: readonly (() => Promise<T>)[],
+  timeoutMs: number,
+): Promise<T> {
+  const timedOut = new Error('Suggestion timed out');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(timedOut), timeoutMs);
+  });
+  try {
+    let lastError: unknown = new Error('No model to ask');
+    for (const attempt of attempts) {
+      try {
+        return await Promise.race([attempt(), timeout]);
+      } catch (error) {
+        if (error === timedOut) throw error;
+        console.warn('AI model failed; trying the next one', error);
+        lastError = error;
+      }
+    }
+    throw lastError;
+  } finally {
+    clearTimeout(timer);
+  }
 }

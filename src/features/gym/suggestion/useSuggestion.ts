@@ -13,7 +13,8 @@ export type SuggestionState =
 
 /**
  * Shows the rule-based suggestion at once; the AI one replaces it when it
- * arrives. Offline, without Firebase or on any AI error, the rule-based one stays.
+ * arrives. With no history, offline, without Firebase or on any AI error, the
+ * rule-based one stays.
  * Nothing is sent until `request` is called. Resets when `key` changes.
  */
 export function useSuggestion(key: string) {
@@ -39,7 +40,8 @@ export function useSuggestion(key: string) {
         announce(
           `${label}: ${input.kind === 'time' ? `${x.reps} seconds` : x.weight === 0 ? `${x.reps} clean reps` : `${formatKg(x.weight)} kilograms for ${x.reps} reps`}. ${x.reason}`,
         );
-      if (!loader) {
+      // No history: the AI has nothing to go on, so the rule-based start is the answer.
+      if (!loader || input.history.every((sets) => sets.length === 0)) {
         setState({ status: 'rule', suggestion: local });
         say('Rule-based suggestion', local);
         return;

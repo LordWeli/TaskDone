@@ -159,6 +159,18 @@ describe('focus mode', () => {
     expect(screen.getByRole('textbox', { name: 'Weight (kg) in kilograms' })).toHaveValue('21');
   });
 
+  it('does not ask the AI for an exercise with no history', async () => {
+    const suggest = vi.fn();
+    const { user } = setup(() => Promise.resolve({ suggest }));
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: /All exercises/ }));
+    const sheet = screen.getByRole('dialog', { name: 'All exercises' });
+    await user.click(within(sheet).getByRole('button', { name: /Seated row/ }));
+    await user.click(screen.getByRole('button', { name: 'Suggest' }));
+    expect(await screen.findByText('Rule-based suggestion')).toBeInTheDocument();
+    expect(suggest).not.toHaveBeenCalled();
+  });
+
   it('keeps the rule-based suggestion when the AI fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { user } = setup(() =>
