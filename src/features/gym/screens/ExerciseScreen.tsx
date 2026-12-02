@@ -11,8 +11,11 @@ import {
   type ExerciseDraft,
   type ExerciseErrors,
   type ExerciseKind,
+  type VideoLink,
+  youTubeId,
 } from '../model';
 import { EmptyState, Pills, ScreenHeader } from '../ui/parts';
+import { VideoSheet } from '../ui/VideoSheet';
 import { useGymActions, useGymData } from '../useGym';
 
 export function ExerciseScreen({
@@ -85,6 +88,7 @@ function ExerciseForm({
   );
   const [errors, setErrors] = useState<ExerciseErrors>({});
   const [newLink, setNewLink] = useState<{ label: string; url: string } | null>(null);
+  const [playing, setPlaying] = useState<VideoLink | null>(null);
 
   const set = <K extends keyof ExerciseDraft>(key: K, value: ExerciseDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
@@ -209,10 +213,27 @@ function ExerciseForm({
                     <span className="link-row__icon">
                       <VideoIcon size={20} />
                     </span>
-                    <a className="link-row__text" href={link.url} target="_blank" rel="noreferrer">
-                      <span className="link-row__label">{link.label || linkHost(link.url)}</span>
-                      <span className="link-row__host">{linkHost(link.url)}</span>
-                    </a>
+                    {youTubeId(link.url) ? (
+                      <button
+                        type="button"
+                        className="link-row__text"
+                        aria-haspopup="dialog"
+                        onClick={() => setPlaying(link)}
+                      >
+                        <span className="link-row__label">{link.label || linkHost(link.url)}</span>
+                        <span className="link-row__host">Play · {linkHost(link.url)}</span>
+                      </button>
+                    ) : (
+                      <a
+                        className="link-row__text"
+                        href={link.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <span className="link-row__label">{link.label || linkHost(link.url)}</span>
+                        <span className="link-row__host">{linkHost(link.url)}</span>
+                      </a>
+                    )}
                     <button
                       type="button"
                       className="icon-button"
@@ -300,6 +321,7 @@ function ExerciseForm({
                 </button>
               )
             )}
+            <VideoSheet link={playing} onClose={() => setPlaying(null)} />
           </section>
 
           <Field label="Notes" error={errors.notes}>

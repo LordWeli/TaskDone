@@ -19,7 +19,9 @@ import {
   type Exercise,
   type Session,
   type SetLog,
+  type VideoLink,
   type Workout,
+  youTubeId,
 } from '../model';
 import {
   describeSets,
@@ -36,6 +38,7 @@ import { useAlternatives } from '../suggestion/useAlternatives';
 import { useSuggestion } from '../suggestion/useSuggestion';
 import { Stepper } from '../ui/Stepper';
 import { EmptyState } from '../ui/parts';
+import { VideoSheet } from '../ui/VideoSheet';
 import { useGymActions, useGymData } from '../useGym';
 import { ExercisePicker } from './ExercisePicker';
 
@@ -234,6 +237,7 @@ function ExercisePanel({
 
   const { state: suggestion, request, dismiss } = useSuggestion(exercise.id);
   const alternatives = useAlternatives(exercise.id);
+  const [playing, setPlaying] = useState<VideoLink | null>(null);
   const last = lastSessionWith(data.sessions, exercise.id, session.id);
   const video = exercise.videoLinks[0];
   const next = entry?.done ? nextOpen(rows, exercise.id) : undefined;
@@ -357,7 +361,18 @@ function ExercisePanel({
       )}
 
       <div className="focus-tools">
-        {video ? (
+        {video && youTubeId(video.url) ? (
+          <button
+            type="button"
+            className="tool-button tool-button--muted"
+            aria-haspopup="dialog"
+            onClick={() => setPlaying(video)}
+          >
+            <VideoIcon size={18} />
+            Form video
+          </button>
+        ) : video ? (
+          // Links saved before only YouTube was accepted still open outside the app.
           <a
             className="tool-button tool-button--muted"
             href={video.url}
@@ -505,6 +520,8 @@ function ExercisePanel({
           )}
         </div>
       )}
+
+      <VideoSheet link={playing} onClose={() => setPlaying(null)} />
     </div>
   );
 }

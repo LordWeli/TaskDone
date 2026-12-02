@@ -13,7 +13,7 @@ function seed() {
     exercises: [
       exercise('press', {
         name: 'Overhead press',
-        videoLinks: [{ label: 'Form', url: 'https://example.com/v' }],
+        videoLinks: [{ label: 'Form', url: 'https://youtu.be/dQw4w9WgXcQ' }],
       }),
       exercise('row', { name: 'Seated row' }),
       exercise('squat', { name: 'Squat' }),
@@ -233,5 +233,22 @@ describe('focus mode', () => {
     await startA(user);
     await user.click(screen.getByRole('button', { name: 'Alternatives' }));
     expect(await screen.findByText(/AI is unavailable right now/)).toBeInTheDocument();
+  });
+
+  it('plays the form video inside the app', async () => {
+    const { user } = setup();
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: 'Form video' }));
+    const sheet = screen.getByRole('dialog', { name: 'Form' });
+    expect(within(sheet).getByTitle('Form')).toHaveAttribute(
+      'src',
+      expect.stringContaining('youtube-nocookie.com/embed/dQw4w9WgXcQ'),
+    );
+    expect(within(sheet).getByRole('link', { name: 'Open in YouTube' })).toHaveAttribute(
+      'href',
+      'https://youtu.be/dQw4w9WgXcQ',
+    );
+    await user.click(within(sheet).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByTitle('Form')).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { createLocalGymStore } from './localStore';
 import { exerciseFromDoc, sessionFromDoc, workoutFromDoc } from './mapping';
-import { moveItem, nextFreeLetter, validateExercise, validateLink } from './model';
+import { moveItem, nextFreeLetter, validateExercise, validateLink, youTubeId } from './model';
 import { applyGymMutation, emptyGymSnapshot } from './store';
 import { exercise, s, session, workout } from './testData';
 
@@ -27,10 +27,28 @@ describe('model validation', () => {
     });
     expect(errors.name).toBeDefined();
     expect(errors.links?.[0]).toBeDefined();
-    expect(validateLink({ label: '', url: 'https://www.youtube.com/watch?v=1' })).toEqual({
-      value: { label: 'youtube.com', url: 'https://www.youtube.com/watch?v=1' },
-    });
+    const url = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+    expect(validateLink({ label: '', url })).toEqual({ value: { label: 'youtube.com', url } });
     expect(validateLink({ label: 'x', url: 'javascript:alert(1)' })).toHaveProperty('error');
+    expect(validateLink({ label: 'x', url: 'https://vimeo.com/123' })).toHaveProperty('error');
+  });
+
+  it('reads the video id from YouTube links only', () => {
+    const id = 'dQw4w9WgXcQ';
+    for (const url of [
+      `https://www.youtube.com/watch?v=${id}&t=30s`,
+      `https://m.youtube.com/watch?v=${id}`,
+      `https://youtu.be/${id}?si=abc`,
+      `https://youtube.com/shorts/${id}`,
+      `https://www.youtube.com/embed/${id}`,
+      `https://www.youtube.com/live/${id}`,
+    ])
+      expect(youTubeId(url)).toBe(id);
+    expect(youTubeId('https://www.youtube.com/watch?v=short')).toBeNull();
+    expect(youTubeId(`https://evil.com/watch?v=${id}`)).toBeNull();
+    expect(youTubeId(`https://youtube.com.evil.com/watch?v=${id}`)).toBeNull();
+    expect(youTubeId('https://www.youtube.com/@channel')).toBeNull();
+    expect(youTubeId('not a url')).toBeNull();
   });
 
   it('picks the next free letter and moves items', () => {

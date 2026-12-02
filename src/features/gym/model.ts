@@ -75,6 +75,48 @@ export function isHttpUrl(value: string): boolean {
   }
 }
 
+const YOUTUBE_HOSTS = new Set([
+  'youtube.com',
+  'm.youtube.com',
+  'music.youtube.com',
+  'youtube-nocookie.com',
+]);
+const YOUTUBE_ID = /^[\w-]{11}$/;
+
+/**
+ * The video id of a YouTube link (watch, youtu.be, shorts, embed, live), or
+ * null for anything else.
+ */
+export function youTubeId(value: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  const host = url.hostname.replace(/^www\./, '');
+  const parts = url.pathname.split('/').filter(Boolean);
+  let id: string | null | undefined = null;
+  if (host === 'youtu.be') id = parts[0];
+  else if (YOUTUBE_HOSTS.has(host)) {
+    id =
+      parts[0] === 'watch'
+        ? url.searchParams.get('v')
+        : ['shorts', 'embed', 'live', 'v'].includes(parts[0] ?? '')
+          ? parts[1]
+          : null;
+  }
+  return id && YOUTUBE_ID.test(id) ? id : null;
+}
+
+/** Player URL for the in-app sheet: privacy-enhanced mode, plays inline on iPhone. */
+export function youTubeEmbedUrl(id: string): string {
+  return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
+}
+
+const LINK_ERROR = 'Enter a YouTube link, like https://youtu.be/…';
+
 /** Host for display, e.g. "youtube.com". */
 export function linkHost(url: string): string {
   try {
@@ -119,7 +161,7 @@ export function validateExercise(draft: ExerciseDraft): {
   if (value.notes.length > L.notes) errors.notes = `Use ${L.notes} characters or fewer.`;
   const links: Record<number, string> = {};
   value.videoLinks.forEach((link, i) => {
-    if (!isHttpUrl(link.url)) links[i] = 'Enter a link that starts with https://';
+    if (!isHttpUrl(link.url) || !youTubeId(link.url)) links[i] = LINK_ERROR;
   });
   if (Object.keys(links).length > 0) errors.links = links;
   // A link without a label gets its host as the label.
@@ -130,10 +172,10 @@ export function validateExercise(draft: ExerciseDraft): {
   return { value, errors };
 }
 
-/** One video link: trimmed, labelled with its host when the label is empty. */
+/** One YouTube link: trimmed, labelled with its host when the label is empty. */
 export function validateLink(link: VideoLink): { value: VideoLink } | { error: string } {
   const url = link.url.trim();
-  if (!isHttpUrl(url)) return { error: 'Enter a link that starts with https://' };
+  if (!isHttpUrl(url) || !youTubeId(url)) return { error: LINK_ERROR };
   return { value: { label: (link.label.trim() || linkHost(url)).slice(0, L.videoLabel), url } };
 }
 
