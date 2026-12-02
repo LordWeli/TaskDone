@@ -64,6 +64,19 @@
   }
 }
 
+/* Sits in the bottom padding, so the bar keeps its height. */
+.module-nav__version {
+  position: absolute;
+  inset-inline-end: max(var(--space-5), env(safe-area-inset-right));
+  bottom: env(safe-area-inset-bottom);
+  margin: 0;
+  color: var(--color-nav-text);
+  font-size: 0.625rem;
+  line-height: var(--space-3);
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Keep content and snackbars clear of the bar. */
 :root:has(.module-nav) {
   --tabbar-offset: calc(var(--tabbar-height) + env(safe-area-inset-bottom));

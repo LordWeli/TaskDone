@@ -12,6 +12,12 @@ function setup() {
 }
 
 describe('acceptance flows', () => {
+  it('shows the app version in the tab bar', () => {
+    setup();
+    const nav = screen.getByRole('navigation', { name: 'Modules' });
+    expect(within(nav).getByText(`v${__APP_VERSION__}`)).toBeInTheDocument();
+  });
+
   it('adds a task with Enter and keeps focus in the field', async () => {
     const { user, input } = setup();
     expect(screen.getByText('No tasks yet')).toBeInTheDocument();

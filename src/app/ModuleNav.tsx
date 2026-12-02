@@ -22,6 +22,7 @@ export function ModuleNav({ active }: { active: Route['module'] }) {
           </li>
         ))}
       </ul>
+      <p className="module-nav__version">v{__APP_VERSION__}</p>
     </nav>
   );
 }
