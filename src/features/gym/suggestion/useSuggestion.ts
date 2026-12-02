@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAnnounce } from '../../../app/feedback/Announcer';
+import { formatKg } from '../model';
 import { localSuggestion } from './local';
 import { useSuggesterLoader } from './SuggesterProvider';
 import type { Suggestion, SuggestionInput } from './types';
@@ -16,6 +18,7 @@ export type SuggestionState =
  */
 export function useSuggestion(key: string) {
   const loader = useSuggesterLoader();
+  const announce = useAnnounce();
   const [state, setState] = useState<SuggestionState>({ status: 'idle' });
   const [prevKey, setPrevKey] = useState(key);
   const run = useRef(0);
@@ -32,26 +35,37 @@ export function useSuggestion(key: string) {
     async (input: SuggestionInput) => {
       const id = ++run.current;
       const local = localSuggestion(input);
+      const say = (label: string, x: Suggestion) =>
+        announce(
+          `${label}: ${input.kind === 'time' ? `${x.reps} seconds` : x.weight === 0 ? `${x.reps} clean reps` : `${formatKg(x.weight)} kilograms for ${x.reps} reps`}. ${x.reason}`,
+        );
       if (!loader) {
         setState({ status: 'rule', suggestion: local });
+        say('Rule-based suggestion', local);
         return;
       }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         setState({ status: 'rule', suggestion: local, note: 'You are offline.' });
+        say('Rule-based suggestion', local);
         return;
       }
       setState({ status: 'loading', suggestion: local });
       try {
         const suggester = await loader();
         const ai = await suggester.suggest(input);
-        if (run.current === id) setState({ status: 'ai', suggestion: ai });
+        if (run.current === id) {
+          setState({ status: 'ai', suggestion: ai });
+          say('AI suggestion', ai);
+        }
       } catch (error) {
         console.warn('AI suggestion failed; keeping the rule-based one', error);
-        if (run.current === id)
+        if (run.current === id) {
           setState({ status: 'rule', suggestion: local, note: 'AI is unavailable right now.' });
+          say('Rule-based suggestion', local);
+        }
       }
     },
-    [loader],
+    [loader, announce],
   );
 
   const dismiss = useCallback(() => {

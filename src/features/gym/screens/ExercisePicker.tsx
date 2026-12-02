@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { count } from '../../../lib/plural';
+import { EXERCISES } from '../useGym';
 import { formatTarget, type Session, type Workout } from '../model';
 import type { PlanRow } from '../planning';
 import { Sheet } from '../ui/Sheet';
@@ -63,7 +65,7 @@ export function ExercisePicker({
                 </span>
                 <span className="sheet-row__name">{w.name}</span>
                 <span className="sheet-row__meta">
-                  {w.id === session.workoutId ? 'Current' : `${w.items.length} exercises`}
+                  {w.id === session.workoutId ? 'Current' : count(w.items.length, EXERCISES)}
                 </span>
               </button>
             </li>

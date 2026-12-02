@@ -23,7 +23,7 @@ function useHoldRepeat(action: () => void) {
 
   return {
     onPointerDown(e: PointerEvent<HTMLButtonElement>) {
-      if (e.button !== 0 || e.currentTarget.disabled) return;
+      if (e.button !== 0 || e.currentTarget.getAttribute('aria-disabled') === 'true') return;
       fromPointer.current = true;
       actionRef.current();
       stop();
@@ -76,8 +76,15 @@ export function Stepper({
 }) {
   const id = useId();
   const [text, setText] = useState<string | null>(null);
-  const down = useHoldRepeat(() => onStep(-step));
-  const up = useHoldRepeat(() => onStep(step));
+  // aria-disabled, not disabled: a native disabled button would drop keyboard focus at the limit.
+  const atMin = value <= min;
+  const atMax = value >= max;
+  const down = useHoldRepeat(() => {
+    if (!atMin) onStep(-step);
+  });
+  const up = useHoldRepeat(() => {
+    if (!atMax) onStep(step);
+  });
 
   const commit = () => {
     if (text === null) return;
@@ -99,7 +106,7 @@ export function Stepper({
           type="button"
           className="stepper__button stepper__button--down"
           aria-label={`Decrease ${label.toLowerCase()}`}
-          disabled={value <= min}
+          aria-disabled={atMin}
           {...down}
         >
           <MinusIcon size={22} />
@@ -131,7 +138,7 @@ export function Stepper({
           type="button"
           className="stepper__button stepper__button--up"
           aria-label={`Increase ${label.toLowerCase()}`}
-          disabled={value >= max}
+          aria-disabled={atMax}
           {...up}
         >
           <PlusIcon size={22} />

@@ -59,13 +59,13 @@ describe('hub', () => {
   it('preselects the suggested workout and switches the card with the letters', async () => {
     const { user } = setup();
     const group = screen.getByRole('group', { name: 'Choose workout' });
-    expect(within(group).getByRole('button', { name: 'Lower body' })).toHaveAttribute(
+    expect(within(group).getByRole('button', { name: 'B, Lower body' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     expect(screen.getByRole('button', { name: 'Start Workout B' })).toBeInTheDocument();
 
-    await user.click(within(group).getByRole('button', { name: 'Upper body' }));
+    await user.click(within(group).getByRole('button', { name: 'A, Upper body' }));
     expect(screen.getByRole('heading', { name: 'Workout A' })).toBeInTheDocument();
     expect(screen.getByText(/Upper body · 2 exercises/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start Workout A' })).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe('hub', () => {
 
 describe('focus mode', () => {
   async function startA(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByRole('button', { name: 'Upper body' }));
+    await user.click(screen.getByRole('button', { name: 'A, Upper body' }));
     await user.click(screen.getByRole('button', { name: 'Start Workout A' }));
   }
 

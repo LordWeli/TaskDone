@@ -225,6 +225,9 @@ function WorkoutEditor({
 
       <TargetSheet
         item={editing}
+        position={editing ? workout.items.indexOf(editing) : -1}
+        count={workout.items.length}
+        onMove={(from, to) => move(from, to)}
         exercise={editing ? exerciseById.get(editing.exerciseId) : undefined}
         onClose={() => setEditing(null)}
         onSave={(next) => {
@@ -394,11 +397,17 @@ function ReorderList({
 
 function TargetSheet({
   item,
+  position,
+  count,
+  onMove,
   exercise,
   onClose,
   onSave,
 }: {
   item: WorkoutItem | null;
+  position: number;
+  count: number;
+  onMove: (from: number, to: number) => void;
   exercise: Exercise | undefined;
   onClose: () => void;
   onSave: (item: WorkoutItem) => void;
@@ -445,6 +454,31 @@ function TargetSheet({
             onStep={(d) => setDraft((x) => (x ? { ...x, target: clampTarget(x.target + d) } : x))}
             onSet={(v) => setDraft((x) => (x ? { ...x, target: clampTarget(v) } : x))}
           />
+          {count > 1 && (
+            <div className="target-editor__order">
+              <p className="field__label">
+                Position {position + 1} of {count}
+              </p>
+              <div className="link-editor__actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  aria-disabled={position <= 0}
+                  onClick={() => position > 0 && onMove(position, position - 1)}
+                >
+                  Move up
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  aria-disabled={position >= count - 1}
+                  onClick={() => position < count - 1 && onMove(position, position + 1)}
+                >
+                  Move down
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </Sheet>

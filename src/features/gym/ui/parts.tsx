@@ -66,7 +66,7 @@ export function Pills({
           type="button"
           className="pill"
           aria-pressed={selected.includes(o.id)}
-          aria-label={o.name}
+          aria-label={o.name ? `${o.label}, ${o.name}` : undefined}
           onClick={() => onToggle(o.id)}
         >
           {o.label}

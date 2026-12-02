@@ -98,7 +98,11 @@ function ExerciseForm({
     const { value, errors: found } = validateExercise({ ...draft, videoLinks: links });
     setErrors(found);
     if (hasErrors(found)) {
-      requestAnimationFrame(() => errorSummary.current?.focus());
+      requestAnimationFrame(() =>
+        errorSummary.current?.parentElement
+          ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+          ?.focus(),
+      );
       return;
     }
     saveExercise(value, existing, usedIn);
@@ -122,7 +126,7 @@ function ExerciseForm({
       <main className="gym-screen__main">
         <form id={formId} className="gym-form" noValidate onSubmit={submit}>
           {hasErrors(errors) && (
-            <p ref={errorSummary} tabIndex={-1} className="form-error-summary" role="alert">
+            <p ref={errorSummary} className="form-error-summary">
               Fix the highlighted fields to save.
             </p>
           )}

@@ -406,7 +406,7 @@ function ExercisePanel({
       </div>
 
       {suggestion.status !== 'idle' && (
-        <div className="suggestion" role="status" aria-live="polite">
+        <div className="suggestion">
           <div className="suggestion__head">
             <p className="suggestion__eyebrow">
               {suggestion.status === 'ai'

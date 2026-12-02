@@ -163,7 +163,7 @@
     .stepper__button,
     .hero-card__start,
     .segmented__button
-  ):not(:disabled):active {
+  ):not(:disabled, [aria-disabled='true']):active {
   transform: scale(var(--press-scale));
 }
 
@@ -1039,6 +1039,11 @@ textarea.field__input {
   }
 }
 
+.secondary-button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .target-editor {
   display: flex;
   flex-direction: column;
@@ -1096,7 +1101,7 @@ textarea.field__input {
   color: var(--color-bg);
 }
 
-.stepper__button:disabled {
+.stepper__button[aria-disabled='true'] {
   opacity: 0.4;
   cursor: not-allowed;
 }
@@ -1110,7 +1115,7 @@ textarea.field__input {
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text);
-  font-size: var(--text-display);
+  font-size: clamp(2.5rem, 14vw, var(--text-display));
   font-weight: var(--weight-heavy);
   letter-spacing: -0.03em;
   line-height: 1;

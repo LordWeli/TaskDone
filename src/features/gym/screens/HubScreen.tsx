@@ -42,7 +42,7 @@ export function HubScreen() {
   const letters = workouts.map((w) => w.letter).join(' · ');
 
   return (
-    <div className="gym-screen gym-hub">
+    <main className="gym-screen gym-hub">
       <header className="gym-hub__header">
         <p className="gym-hub__date">{dateFormat.format(new Date())}</p>
         <h1 className="gym-hub__title">GymWork</h1>
@@ -140,6 +140,6 @@ export function HubScreen() {
           subtitle="Edit exercises and video links"
         />
       </nav>
-    </div>
+    </main>
   );
 }

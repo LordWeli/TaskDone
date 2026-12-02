@@ -73,3 +73,9 @@
 :root:has(.module-nav) .toaster {
   bottom: var(--tabbar-offset);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .module-nav__tab:active {
+    transform: none;
+  }
+}

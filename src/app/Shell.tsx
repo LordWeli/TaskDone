@@ -11,7 +11,8 @@ import { Dashboard, type Account } from './Dashboard';
 import { AnnouncerProvider } from './feedback/Announcer';
 import { ToastProvider } from './feedback/Toaster';
 import { ModuleNav } from './ModuleNav';
-import { useRoute } from './router';
+import { useEffect } from 'react';
+import { useRoute, type Route } from './router';
 
 export interface ShellProps {
   store: TaskStore;
@@ -37,8 +38,28 @@ export function Shell({ store, gymStore, suggester = null, account }: ShellProps
   );
 }
 
+const SCREEN_TITLE: Record<string, string> = {
+  hub: 'GymWork',
+  evolution: 'Evolution',
+  evolutionDetail: 'Evolution',
+  workouts: 'Workouts',
+  exercises: 'Exercises',
+  exercise: 'Edit exercise',
+  session: 'Workout',
+};
+
+function titleFor(route: Route): string {
+  if (route.module === 'tasks') return 'TaskDone';
+  const screen = SCREEN_TITLE[route.screen] ?? 'GymWork';
+  return screen === 'GymWork' ? 'GymWork · TaskDone' : `${screen} · GymWork · TaskDone`;
+}
+
 function Modules({ account }: { account: Account | undefined }) {
   const route = useRoute();
+  const title = titleFor(route);
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
   // Focus mode is a full-screen task: the tab bar steps aside.
   const showNav = !(route.module === 'gym' && route.screen === 'session');
   return (
