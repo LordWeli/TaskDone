@@ -14,7 +14,7 @@ Personal daily-task web app. Read `SPEC.md` first: it is the source of truth for
 
 - React 18+ with Vite and TypeScript (strict mode on)
 - PWA via `vite-plugin-pwa` (installable, offline shell, precached assets)
-- Firebase: Firestore (with persistent local cache for offline) + Authentication (email + password sign-in)
+- Firebase: Firestore (with persistent local cache for offline) + Authentication (email + password sign-in); Firebase AI Logic (Gemini, free tier) only inside the GymWork module
 - Tests: Vitest + React Testing Library; one Playwright smoke test for the 3 acceptance flows
 - Lint/format: ESLint + Prettier. Package manager: npm.
 - Prefer few dependencies. Animation: CSS first; add a small library (e.g. `motion`) only if CSS cannot do it. Charting: a tiny SVG ring/bar built by hand is preferred over a charting library.
@@ -23,12 +23,13 @@ Personal daily-task web app. Read `SPEC.md` first: it is the source of truth for
 
 ```
 src/
-  app/            app shell, providers, routing (login vs dashboard)
+  app/            app shell, providers, routing (login vs dashboard), module registry (modules.ts) and bottom tab bar
   features/
     tasks/        task model, hooks, add/complete/delete, list UI
     progress/     daily progress ring/bar and calculations
     gamification/ xp, levels, streak, badges (pure logic + UI)
     auth/         email + password sign-in
+    gym/          GymWork module: workouts, exercises, sessions, evolution, suggestions (see docs/superpowers/specs/2026-12-01-gymwork-design.md)
   lib/
     firebase.ts   init + Firestore with persistent cache
     date.ts       local-day helpers (single place for "what day is it")
@@ -37,6 +38,7 @@ src/
   styles/         design tokens (CSS variables), global styles
 ```
 
+- Modules are isolated: each has its own store and feature folder. The GymWork module does not touch gamification or the `TaskStore`.
 - Keep gamification rules as **pure functions** in `features/gamification`, fully unit-tested (XP, level, streak boundaries, undo of completion, perfect-day bonus, timezone/midnight edges).
 - All rule values live in `config/gamification.ts`. No magic numbers elsewhere.
 - No business logic inside components; components render state from hooks.
