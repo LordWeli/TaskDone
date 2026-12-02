@@ -234,6 +234,8 @@ function ExercisePanel({
   const video = exercise.videoLinks[0];
   const next = entry?.done ? nextOpen(rows, exercise.id) : undefined;
   const setNumber = editing !== null ? editing + 1 : logged.length + 1;
+  // No history yet: a 0 kg target is not advice, so show guidance without numbers to apply.
+  const startLight = !time && suggestion.status !== 'idle' && suggestion.suggestion.weight === 0;
 
   const stepWeight = (d: number) =>
     setDraft((s) => ({
@@ -425,13 +427,15 @@ function ExercisePanel({
           <p className="suggestion__value">
             {time
               ? `Try ${suggestion.suggestion.reps} s on every set`
-              : `Try ${formatKg(suggestion.suggestion.weight)} kg × ${suggestion.suggestion.reps} on every set`}
+              : startLight
+                ? `Start light: ${suggestion.suggestion.reps} clean reps`
+                : `Try ${formatKg(suggestion.suggestion.weight)} kg × ${suggestion.suggestion.reps} on every set`}
           </p>
           <p className="suggestion__reason">
             {suggestion.suggestion.reason}
             {suggestion.status === 'rule' && suggestion.note && ` ${suggestion.note}`}
           </p>
-          {editing === null && (
+          {editing === null && !startLight && (
             <button
               type="button"
               className="suggestion__apply"

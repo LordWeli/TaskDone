@@ -67,6 +67,7 @@
 /* Keep content and snackbars clear of the bar. */
 :root:has(.module-nav) {
   --tabbar-offset: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  scroll-padding-block-end: calc(var(--tabbar-offset) + 5rem);
 }
 
 :root:has(.module-nav) .toaster {

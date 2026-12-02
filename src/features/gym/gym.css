@@ -15,8 +15,9 @@
 }
 
 /* Screens arrive with a short rise; reduced motion keeps only the fade. */
+/* `backwards`, not `both`: a transform left on this box would trap the fixed dock inside it. */
 .gym__screen {
-  animation: gym-screen-in var(--duration-normal) var(--ease-out) both;
+  animation: gym-screen-in var(--duration-normal) var(--ease-out) backwards;
 }
 
 @keyframes gym-screen-in {
@@ -1412,6 +1413,11 @@ textarea.field__input {
   margin-inline: auto;
   display: flex;
   border-color: var(--color-text);
+}
+
+/* Focused or scrolled-to controls stay clear of the dock (WCAG 2.4.11). */
+:root:has(.focus__dock) {
+  scroll-padding-block-end: calc(96px + env(safe-area-inset-bottom));
 }
 
 :root:has(.focus__dock) .toaster {
