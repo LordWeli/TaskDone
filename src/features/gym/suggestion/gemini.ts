@@ -2,28 +2,29 @@ import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from 'firebase/ai'
 import { GYM } from '../../../config/gym';
 import { ensureAppCheck } from '../../../lib/appCheck';
 import { firebaseApp } from '../../../lib/firebase';
+import type { SetLog } from '../model';
 import type { Suggester, Suggestion, SuggestionInput } from './types';
 
 /** Prompt sent to the model. Only training data for this exercise; nothing personal. */
 export function buildPrompt(input: SuggestionInput): string {
   const unit = input.kind === 'time' ? 'seconds' : 'reps';
+  const list = (sets: readonly SetLog[]) =>
+    sets
+      .map((s) => (input.kind === 'time' ? `${s.reps} s` : `${s.weight} kg × ${s.reps}`))
+      .join(', ');
   const sessions = input.history.length
-    ? input.history
-        .map(
-          (sets, i) =>
-            `Session ${i + 1}: ` +
-            sets
-              .map((s) => (input.kind === 'time' ? `${s.reps} s` : `${s.weight} kg × ${s.reps}`))
-              .join(', '),
-        )
-        .join('\n')
+    ? input.history.map((sets, i) => `Session ${i + 1}: ${list(sets)}`).join('\n')
     : 'No previous sessions.';
+  const inProgress = input.today.length > 0;
   return [
-    'You are a strength coach. Suggest the load for the next session of one exercise.',
+    inProgress
+      ? "You are a strength coach. Suggest the load for the remaining sets of today's session of one exercise."
+      : 'You are a strength coach. Suggest the load for the next session of one exercise.',
     `Goal: ${GYM.suggestion.goal}`,
     `Exercise: ${input.exerciseName} (${input.kind === 'time' ? 'timed hold' : 'weighted'}).`,
     `Target: ${input.targetSets} sets of ${input.target} ${unit}.`,
     `Recent sessions, oldest first:\n${sessions}`,
+    ...(inProgress ? [`Sets done today so far: ${list(input.today)}`] : []),
     input.kind === 'time'
       ? 'Answer with weight 0 and reps as seconds per set.'
       : `Use kilograms in steps of ${GYM.weightStepKg}.`,

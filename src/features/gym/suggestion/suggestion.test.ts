@@ -14,6 +14,7 @@ const input = (
   targetSets: 3,
   target: 8,
   history,
+  today: [],
   ...over,
 });
 
@@ -57,6 +58,15 @@ describe('Gemini boundary', () => {
     expect(prompt).toContain('Overhead press');
     expect(prompt).toContain('3 sets of 8 reps');
     expect(prompt).toContain('Session 1: 20 kg × 8, 20 kg × 7');
+    expect(prompt).toContain('for the next session');
+    expect(prompt).not.toContain('today');
+  });
+
+  it("includes today's sets and asks for the remaining sets when a workout is in progress", () => {
+    const prompt = buildPrompt(input([], { today: [s(40, 12), s(40, 10)] }));
+    expect(prompt).toContain("remaining sets of today's session");
+    expect(prompt).toContain('No previous sessions.');
+    expect(prompt).toContain('Sets done today so far: 40 kg × 12, 40 kg × 10');
   });
 
   it('parses the fixed JSON schema and rejects anything else', () => {

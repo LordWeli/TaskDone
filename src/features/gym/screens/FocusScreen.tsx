@@ -388,6 +388,7 @@ function ExercisePanel({
                 GYM.suggestion.historySessions,
                 session.id,
               ),
+              today: logged,
             })
           }
         >

@@ -14,6 +14,8 @@ export interface SuggestionInput {
   target: number;
   /** Oldest first; each entry is one past session's sets. */
   history: readonly (readonly SetLog[])[];
+  /** Sets already logged in the workout in progress. */
+  today: readonly SetLog[];
 }
 
 /** Injectable AI boundary: tests use a fake, the app uses Firebase AI Logic. */

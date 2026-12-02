@@ -171,6 +171,21 @@ describe('focus mode', () => {
     expect(suggest).not.toHaveBeenCalled();
   });
 
+  it('asks the AI once a set is logged today, even with no earlier sessions', async () => {
+    const suggest = vi.fn(() => new Promise<never>(() => {}));
+    const { user } = setup(() => Promise.resolve({ suggest }));
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: /All exercises/ }));
+    const sheet = screen.getByRole('dialog', { name: 'All exercises' });
+    await user.click(within(sheet).getByRole('button', { name: /Seated row/ }));
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    await user.click(screen.getByRole('button', { name: 'Suggest' }));
+    expect(await screen.findByText(/asking AI/)).toBeInTheDocument();
+    expect(suggest).toHaveBeenCalledWith(
+      expect.objectContaining({ history: [], today: [expect.any(Object)] }),
+    );
+  });
+
   it('keeps the rule-based suggestion when the AI fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { user } = setup(() =>

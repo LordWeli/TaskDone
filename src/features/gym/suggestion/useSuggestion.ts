@@ -40,8 +40,9 @@ export function useSuggestion(key: string) {
         announce(
           `${label}: ${input.kind === 'time' ? `${x.reps} seconds` : x.weight === 0 ? `${x.reps} clean reps` : `${formatKg(x.weight)} kilograms for ${x.reps} reps`}. ${x.reason}`,
         );
-      // No history: the AI has nothing to go on, so the rule-based start is the answer.
-      if (!loader || input.history.every((sets) => sets.length === 0)) {
+      // Nothing logged yet, ever: the AI has nothing to go on, so the rule-based start is the answer.
+      const nothingLogged = input.today.length === 0 && input.history.every((s) => s.length === 0);
+      if (!loader || nothingLogged) {
         setState({ status: 'rule', suggestion: local });
         say('Rule-based suggestion', local);
         return;
