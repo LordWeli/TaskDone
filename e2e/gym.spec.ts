@@ -17,7 +17,10 @@ async function createExercise(page: Page, name: string, group: string) {
 test('GymWork: set up, train in any order, finish and see the chart', async ({ page }) => {
   await page.goto('/');
   await shot(page, '01-tasks');
-  await page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'GymWork' }).click();
+  await page
+    .getByRole('navigation', { name: 'Modules' })
+    .getByRole('link', { name: 'GymWork' })
+    .click();
   await expect(page.getByRole('heading', { level: 1, name: 'GymWork' })).toBeVisible();
   await shot(page, '02-hub-empty');
 
@@ -43,18 +46,25 @@ test('GymWork: set up, train in any order, finish and see the chart', async ({ p
   await shot(page, '05-hub');
   await page.getByRole('button', { name: 'Start Workout A' }).click();
   await page.getByRole('button', { name: /All exercises/ }).click();
-  await page.getByRole('dialog', { name: 'All exercises' }).getByRole('button', { name: /Seated row/ }).click();
+  await page
+    .getByRole('dialog', { name: 'All exercises' })
+    .getByRole('button', { name: /Seated row/ })
+    .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Seated row' })).toBeVisible();
   const weight = page.getByRole('textbox', { name: 'Weight (kg) in kilograms' });
   await weight.fill('40');
   await weight.press('Enter');
   await page.getByRole('button', { name: 'Log set 1' }).click();
   await page.getByRole('button', { name: 'Log set 2' }).click();
+  await expect(page.getByRole('region', { name: 'Rest timer' })).toContainText('Rest · Seated row');
   await shot(page, '06-focus');
 
   await page.getByRole('button', { name: /All exercises/ }).click();
   await shot(page, '07-picker');
-  await page.getByRole('dialog', { name: 'All exercises' }).getByRole('button', { name: /Overhead press/ }).click();
+  await page
+    .getByRole('dialog', { name: 'All exercises' })
+    .getByRole('button', { name: /Overhead press/ })
+    .click();
   await page.getByRole('button', { name: 'Increase weight (kg)' }).click();
   await page.getByRole('button', { name: 'Log set 1' }).click();
   await page.getByRole('button', { name: 'Suggest' }).click();
@@ -69,7 +79,9 @@ test('GymWork: set up, train in any order, finish and see the chart', async ({ p
   await expect(row).toContainText('40 kg');
   await shot(page, '09-evolution');
   await row.click();
-  await expect(page.getByRole('img', { name: /Line chart of top weight per session/ })).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: /Line chart of top weight per session/ }),
+  ).toBeVisible();
   await expect(page.getByRole('definition').filter({ hasText: '40 kg' }).first()).toBeVisible();
   await shot(page, '10-evolution-detail');
 });

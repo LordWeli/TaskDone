@@ -1,5 +1,6 @@
 import { GYM } from '../../config/gym';
 import {
+  clampRest,
   isHttpUrl,
   LETTERS,
   type Exercise,
@@ -35,6 +36,7 @@ export function exerciseToDoc(e: Exercise): Doc<Exercise> {
     kind: e.kind,
     videoLinks: e.videoLinks.map((l) => ({ label: l.label, url: l.url })),
     notes: e.notes,
+    restSeconds: e.restSeconds,
     archived: e.archived,
     createdAt: e.createdAt,
   };
@@ -57,6 +59,8 @@ export function exerciseFromDoc(id: string, d: unknown): Exercise | null {
       .filter((l): l is VideoLink => l !== null)
       .slice(0, L.videoLinks),
     notes: isStr(d.notes, L.notes) ? d.notes : '',
+    // Exercises saved before the rest timer get the default.
+    restSeconds: isNum(d.restSeconds) ? clampRest(d.restSeconds) : GYM.rest.defaultS,
     archived: d.archived === true,
     createdAt: d.createdAt,
   };

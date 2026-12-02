@@ -15,7 +15,7 @@ function seed() {
         name: 'Overhead press',
         videoLinks: [{ label: 'Form', url: 'https://youtu.be/dQw4w9WgXcQ' }],
       }),
-      exercise('row', { name: 'Seated row' }),
+      exercise('row', { name: 'Seated row', restSeconds: 0 }),
       exercise('squat', { name: 'Squat' }),
     ],
     workouts: [
@@ -250,5 +250,45 @@ describe('focus mode', () => {
     );
     await user.click(within(sheet).getByRole('button', { name: 'Close' }));
     expect(screen.queryByTitle('Form')).not.toBeInTheDocument();
+  });
+
+  it('starts the rest timer after a set and lets it be adjusted or skipped', async () => {
+    const { user } = setup();
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    const bar = screen.getByRole('region', { name: 'Rest timer' });
+    expect(within(bar).getByText('Rest · Overhead press')).toBeInTheDocument();
+    expect(within(bar).getByText('1:30 left')).toBeInTheDocument();
+
+    await user.click(within(bar).getByRole('button', { name: '15 seconds more' }));
+    expect(within(bar).getByText('1:45 left')).toBeInTheDocument();
+
+    await user.click(within(bar).getByRole('button', { name: 'Skip' }));
+    expect(screen.queryByRole('region', { name: 'Rest timer' })).not.toBeInTheDocument();
+  });
+
+  it('shows "Rest over" when the countdown ends', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { user } = setup();
+      await startA(user);
+      await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+      await act(async () => vi.advanceTimersByTimeAsync(91_000));
+      expect(screen.getByText('Rest over')).toBeInTheDocument();
+      await act(async () => vi.advanceTimersByTimeAsync(11_000));
+      expect(screen.queryByRole('region', { name: 'Rest timer' })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not start a timer for an exercise with rest off', async () => {
+    const { user } = setup();
+    await startA(user);
+    await user.click(screen.getByRole('button', { name: /All exercises/ }));
+    const sheet = screen.getByRole('dialog', { name: 'All exercises' });
+    await user.click(within(sheet).getByRole('button', { name: /Seated row/ }));
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    expect(screen.queryByRole('region', { name: 'Rest timer' })).not.toBeInTheDocument();
   });
 });

@@ -36,6 +36,8 @@ import {
 } from '../planning';
 import { useAlternatives } from '../suggestion/useAlternatives';
 import { useSuggestion } from '../suggestion/useSuggestion';
+import { useRestTimer } from '../useRestTimer';
+import { RestBar } from '../ui/RestBar';
 import { Stepper } from '../ui/Stepper';
 import { EmptyState } from '../ui/parts';
 import { VideoSheet } from '../ui/VideoSheet';
@@ -87,6 +89,7 @@ function Focus({
 }) {
   const actions = useGymActions();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const timer = useRestTimer(session.id);
   const workout = data.workouts.find((w) => w.id === session.workoutId);
   const requested = exerciseId ? data.exerciseById.get(exerciseId) : undefined;
   const rowsNoCurrent = planRows(session, workout, data.exercises, undefined);
@@ -136,6 +139,7 @@ function Focus({
             rows={rows}
             data={data}
             onNext={open}
+            onLogged={(e) => timer.start(e.name, e.restSeconds)}
           />
         ) : (
           <EmptyState
@@ -151,6 +155,9 @@ function Focus({
       </main>
 
       <div className="focus__dock">
+        {timer.rest && (
+          <RestBar rest={timer.rest} now={timer.now} onAdjust={timer.adjust} onStop={timer.stop} />
+        )}
         <button
           type="button"
           className="secondary-button focus__all"
@@ -208,12 +215,15 @@ function ExercisePanel({
   rows,
   data,
   onNext,
+  onLogged,
 }: {
   session: Session;
   exercise: Exercise;
   rows: readonly PlanRow[];
   data: ReturnType<typeof useGymData>;
   onNext: (id: string) => void;
+  /** A new set was logged (not an edit): starts the rest timer. */
+  onLogged: (exercise: Exercise) => void;
 }) {
   const actions = useGymActions();
   const item = itemFor(data.workouts, exercise, session.workoutId);
@@ -344,7 +354,10 @@ function ExercisePanel({
           type="button"
           className="log-button"
           disabled={logged.length >= GYM.limits.entrySets}
-          onClick={() => actions.log(session.id, exercise, draft, item.sets)}
+          onClick={() => {
+            actions.log(session.id, exercise, draft, item.sets);
+            onLogged(exercise);
+          }}
         >
           Log set {setNumber}
         </button>

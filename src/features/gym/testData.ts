@@ -10,6 +10,7 @@ export function exercise(id: string, over: Partial<Exercise> = {}): Exercise {
     kind: 'weight',
     videoLinks: [],
     notes: '',
+    restSeconds: 90,
     archived: false,
     createdAt: 1,
     ...over,

@@ -15,6 +15,8 @@ export interface Exercise {
   kind: ExerciseKind;
   videoLinks: readonly VideoLink[];
   notes: string;
+  /** Rest between sets in seconds; 0 means no timer. */
+  restSeconds: number;
   archived: boolean;
   createdAt: number;
 }
@@ -132,6 +134,7 @@ export interface ExerciseDraft {
   kind: ExerciseKind;
   videoLinks: readonly VideoLink[];
   notes: string;
+  restSeconds: number;
 }
 
 export type ExerciseErrors = Partial<Record<'name' | 'muscleGroup' | 'notes', string>> & {
@@ -148,6 +151,7 @@ export function validateExercise(draft: ExerciseDraft): {
     muscleGroup: draft.muscleGroup.trim(),
     kind: draft.kind,
     notes: draft.notes.trim(),
+    restSeconds: clampRest(draft.restSeconds),
     videoLinks: draft.videoLinks
       .map((l) => ({ label: l.label.trim(), url: l.url.trim() }))
       .filter((l) => l.label !== '' || l.url !== ''),
@@ -181,6 +185,21 @@ export function validateLink(link: VideoLink): { value: VideoLink } | { error: s
 
 export function hasErrors(errors: ExerciseErrors): boolean {
   return Object.keys(errors).length > 0;
+}
+
+export function clampRest(n: number): number {
+  return Number.isFinite(n)
+    ? Math.min(GYM.rest.maxS, Math.max(0, Math.round(n)))
+    : GYM.rest.defaultS;
+}
+
+/** "90 s", "2 min", "2:30 min" or "Off". */
+export function formatRest(seconds: number): string {
+  if (seconds <= 0) return 'Off';
+  if (seconds < 120) return `${seconds} s`;
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return s ? `${m}:${String(s).padStart(2, '0')} min` : `${m} min`;
 }
 
 export function clampSets(n: number): number {

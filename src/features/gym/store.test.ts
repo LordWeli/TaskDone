@@ -11,6 +11,7 @@ describe('model validation', () => {
     kind: 'weight' as const,
     notes: '',
     videoLinks: [],
+    restSeconds: 90,
   };
 
   it('trims and accepts a valid draft', () => {
@@ -59,6 +60,16 @@ describe('model validation', () => {
 });
 
 describe('mapping is defensive', () => {
+  it('gives exercises saved before the rest timer the default rest', () => {
+    expect(exerciseFromDoc('x', { name: 'Row', createdAt: 1 })?.restSeconds).toBe(90);
+    expect(exerciseFromDoc('x', { name: 'Row', createdAt: 1, restSeconds: 45 })?.restSeconds).toBe(
+      45,
+    );
+    expect(
+      exerciseFromDoc('x', { name: 'Row', createdAt: 1, restSeconds: 9999 })?.restSeconds,
+    ).toBe(600);
+  });
+
   it('skips malformed documents and drops bad nested values', () => {
     expect(exerciseFromDoc('x', { name: '', createdAt: 1 })).toBeNull();
     expect(
