@@ -1,5 +1,6 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from 'firebase/ai';
 import { GYM } from '../../../config/gym';
+import { ensureAppCheck } from '../../../lib/appCheck';
 import { firebaseApp } from '../../../lib/firebase';
 import type { Suggester, Suggestion, SuggestionInput } from './types';
 
@@ -52,7 +53,10 @@ export function parseSuggestion(text: string): Suggestion {
 
 /** Gemini through Firebase AI Logic. The API key stays server-side with Firebase. */
 export function createGeminiSuggester(): Suggester {
-  const ai = getAI(firebaseApp(), { backend: new GoogleAIBackend() });
+  const app = firebaseApp();
+  ensureAppCheck(app);
+  // Limited-use tokens: each one is good for a single request (replay protection).
+  const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
   const model = getGenerativeModel(ai, {
     model: GYM.suggestion.model,
     generationConfig: {

@@ -110,9 +110,19 @@ person; a server-side recount would be the fix if it ever matters.
    in the browser. The model name is in `src/config/gym.ts`; use a Flash model on the free tier.
    Nothing is sent until "Suggest" is tapped, and only that exercise's recent sets and target.
    Without AI Logic, offline or over quota, the app shows the rule-based suggestion instead.
-9. **App Check (recommended with AI Logic)**: **Build → App Check → Apps → Register** the web app
-   with reCAPTCHA Enterprise, then enforce it for **Firebase AI Logic**, so no one can spend your
-   quota outside the app. Output is already capped with `maxOutputTokens`.
+9. **App Check (recommended with AI Logic)**, so no one can spend your quota outside the app:
+   1. **Build → App Check → Apps → Register** the web app with **reCAPTCHA Enterprise**. Create the
+      site key with your domains (`<project-id>.web.app`, `.firebaseapp.com`, any custom domain)
+      and put it in `.env.local` as `VITE_FIREBASE_APPCHECK_SITE_KEY`.
+   2. Deploy, try "Suggest" once, then check **App Check → APIs → Firebase AI Logic**: requests
+      should show as verified. Then press **Enforce** for Firebase AI Logic only (leave Firestore
+      and Authentication unenforced: App Check loads only when "Suggest" is tapped).
+   3. Local development: `npm run dev` prints a debug token in the browser console. Register it in
+      **App Check → Apps → Manage debug tokens**, or set your own in
+      `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN`. Never use a debug token in production.
+
+   The app asks for limited-use App Check tokens (one request each) and caps output with
+   `maxOutputTokens`.
 
 ## Deploy (Firebase Hosting)
 

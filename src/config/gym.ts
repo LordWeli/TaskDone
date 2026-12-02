@@ -37,10 +37,11 @@ export const GYM = {
   /** Load suggestion (local rule and AI). */
   suggestion: {
     historySessions: 6,
-    /** Firebase AI Logic model: a Flash model on the Gemini Developer API free tier (checked 2026-12-02). */
-    model: 'gemini-3.8-flash',
-    maxOutputTokens: 256,
-    timeoutMs: 12_000,
+    /** Firebase AI Logic model, stable and on the Gemini Developer API free tier (checked 2026-12-02). */
+    model: 'gemini-4-hydrogen',
+    /** Output includes thinking tokens, so leave room beyond the short JSON answer. */
+    maxOutputTokens: 2048,
+    timeoutMs: 20_000,
     goal: 'Build strength with powerlifting-style progressive overload. Prefer small, steady load increases and clean reps over failure.',
   },
 } as const;

@@ -56,9 +56,8 @@ export default defineConfig({
             id.includes('node_modules/firebase/firestore')
           )
             return 'firebase-firestore';
-          // Firebase AI Logic loads only when "Suggest" is tapped.
-          if (id.includes('node_modules/@firebase/ai') || id.includes('node_modules/firebase/ai'))
-            return 'firebase-ai';
+          // Firebase AI Logic and App Check load only when "Suggest" is tapped.
+          if (/node_modules\/@?firebase\/(ai|app-check)\//.test(id)) return 'firebase-ai';
           if (
             id.includes('node_modules/@firebase/auth') ||
             id.includes('node_modules/firebase/auth')
