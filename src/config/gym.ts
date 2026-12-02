@@ -45,6 +45,8 @@ export const GYM = {
     maxOutputTokens: 2048,
     /** Shared by both models: the fallback only gets what the main model left. */
     timeoutMs: 20_000,
+    /** The main model's share. Under load it can hang for a minute instead of failing. */
+    attemptTimeoutMs: 8_000,
     goal: 'Build strength with powerlifting-style progressive overload. Prefer small, steady load increases and clean reps over failure.',
   },
 } as const;

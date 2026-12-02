@@ -72,17 +72,21 @@ describe('Gemini boundary', () => {
 });
 
 describe('withFallback', () => {
+  const limits = { totalMs: 1000, attemptMs: 400 };
   beforeEach(() => vi.spyOn(console, 'warn').mockImplementation(() => {}));
+  afterEach(() => vi.useRealTimers());
 
   it('uses the first model when it answers', async () => {
     const second = vi.fn(() => Promise.resolve('lite'));
-    await expect(withFallback([() => Promise.resolve('main'), second], 1000)).resolves.toBe('main');
+    await expect(withFallback([() => Promise.resolve('main'), second], limits)).resolves.toBe(
+      'main',
+    );
     expect(second).not.toHaveBeenCalled();
   });
 
   it('asks the next model when one fails', async () => {
-    const overloaded = () => Promise.reject(new Error('503 high demand'));
-    await expect(withFallback([overloaded, () => Promise.resolve('lite')], 1000)).resolves.toBe(
+    const overloaded = () => Promise.reject(new Error('500 high demand'));
+    await expect(withFallback([overloaded, () => Promise.resolve('lite')], limits)).resolves.toBe(
       'lite',
     );
   });
@@ -91,19 +95,28 @@ describe('withFallback', () => {
     await expect(
       withFallback(
         [() => Promise.reject(new Error('a')), () => Promise.reject(new Error('b'))],
-        1000,
+        limits,
       ),
     ).rejects.toThrow('b');
   });
 
-  it('stops at the shared timeout', async () => {
+  it('gives up on a hanging model after its share and asks the next with the rest', async () => {
     vi.useFakeTimers();
+    const first = vi.fn(() => new Promise<string>(() => {}));
     const second = vi.fn(() => Promise.resolve('lite'));
-    const run = withFallback([() => new Promise<string>(() => {}), second], 1000);
+    const run = withFallback([first, second], limits);
+    expect(first).toHaveBeenCalledWith(400);
+    await vi.advanceTimersByTimeAsync(400);
+    await expect(run).resolves.toBe('lite');
+    expect(second).toHaveBeenCalledWith(600);
+  });
+
+  it('stops at the total timeout', async () => {
+    vi.useFakeTimers();
+    const hang = () => new Promise<string>(() => {});
+    const run = withFallback([hang, hang], limits);
     const check = expect(run).rejects.toThrow('Suggestion timed out');
     await vi.advanceTimersByTimeAsync(1000);
     await check;
-    expect(second).not.toHaveBeenCalled();
-    vi.useRealTimers();
   });
 });

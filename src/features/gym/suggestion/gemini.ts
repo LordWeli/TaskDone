@@ -70,42 +70,46 @@ export function createGeminiSuggester(): Suggester {
     async suggest(input) {
       const prompt = buildPrompt(input);
       return withFallback(
-        models.map(
-          (model) => async () =>
-            parseSuggestion((await model.generateContent(prompt)).response.text()),
-        ),
-        GYM.suggestion.timeoutMs,
+        models.map((model) => async (timeoutMs) => {
+          // The SDK aborts the fetch itself, so a slow model does not keep a request open.
+          const result = await model.generateContent(prompt, { timeout: timeoutMs });
+          return parseSuggestion(result.response.text());
+        }),
+        { totalMs: GYM.suggestion.timeoutMs, attemptMs: GYM.suggestion.attemptTimeoutMs },
       );
     },
   };
 }
 
 /**
- * Runs the attempts in order and returns the first success. A failure moves on
- * to the next attempt; the timeout covers all of them together.
+ * Runs the attempts in order and returns the first success. A failure, or an
+ * attempt that takes longer than `attemptMs`, moves on to the next one. The
+ * last attempt gets whatever is left of `totalMs`.
  */
 export async function withFallback<T>(
-  attempts: readonly (() => Promise<T>)[],
-  timeoutMs: number,
+  attempts: readonly ((timeoutMs: number) => Promise<T>)[],
+  { totalMs, attemptMs }: { totalMs: number; attemptMs: number },
 ): Promise<T> {
-  const timedOut = new Error('Suggestion timed out');
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(timedOut), timeoutMs);
-  });
-  try {
-    let lastError: unknown = new Error('No model to ask');
-    for (const attempt of attempts) {
-      try {
-        return await Promise.race([attempt(), timeout]);
-      } catch (error) {
-        if (error === timedOut) throw error;
-        console.warn('AI model failed; trying the next one', error);
-        lastError = error;
-      }
+  const deadline = Date.now() + totalMs;
+  let lastError: unknown = new Error('No model to ask');
+  for (const [i, attempt] of attempts.entries()) {
+    const left = deadline - Date.now();
+    if (left <= 0) break;
+    const budget = i < attempts.length - 1 ? Math.min(attemptMs, left) : left;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        attempt(budget),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Suggestion timed out')), budget);
+        }),
+      ]);
+    } catch (error) {
+      if (i < attempts.length - 1) console.warn('AI model failed; trying the next one', error);
+      lastError = error;
+    } finally {
+      clearTimeout(timer);
     }
-    throw lastError;
-  } finally {
-    clearTimeout(timer);
   }
+  throw lastError;
 }
