@@ -87,7 +87,8 @@ person; a server-side recount would be the fix if it ever matters.
   screenshot of each GymWork screen. It runs in local-storage
   mode, so it needs no Firebase account.
 - **CI**: `.github/workflows/ci.yml` runs lint, typecheck, unit and e2e tests on every push and
-  pull request. It does not deploy.
+  pull request. On a push to `main`, once they pass, it builds and deploys hosting and Firestore
+  rules (see _Deploy from GitHub_ below).
 
 ## Firebase setup
 
@@ -133,3 +134,20 @@ npm run deploy:rules  # only firestore.rules
 
 The app is served at `https://<project-id>.web.app`. `firebase.json` rewrites every path to
 `index.html` and serves the service worker with `no-cache` so updates reach installed apps.
+
+### Deploy from GitHub
+
+Every push to `main` deploys after CI passes (`deploy` job in `.github/workflows/ci.yml`). One-time
+setup:
+
+1. Google Cloud console → **IAM & Admin → Service accounts** (project `taskdone-wsn`) → **Create**
+   `github-deploy` with the roles **Firebase Hosting Admin**, **Firebase Rules Admin** and
+   **Service Usage Consumer**. Then **Keys → Add key → JSON** and download it.
+2. GitHub → **Settings → Secrets and variables → Actions**:
+   - secret `FIREBASE_SERVICE_ACCOUNT`: the JSON file's contents
+     (`gh secret set FIREBASE_SERVICE_ACCOUNT < key.json`), then delete the file;
+   - variables `VITE_FIREBASE_*` and `VITE_FIREBASE_APPCHECK_SITE_KEY`: the same values as
+     `.env.local` (not the debug token).
+
+Bump `version` in `package.json` with each change: it shows in the tab bar, so you can see which
+build is live.
